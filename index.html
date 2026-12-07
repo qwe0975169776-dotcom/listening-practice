@@ -427,21 +427,18 @@ main .wrap#view{padding-bottom:16px}
 .dpans .dans,.dpans .dtans{background:#fff}
 </style>
 <style id="classical-skin">
-/* ===== 古典外觀（版本 14）：只覆蓋顏色、字體與裝飾，不改任何功能。要回到舊外觀，刪掉這一整段 style 即可 ===== */
-:root{
+/* ===== 古典外觀（版本 15，固定淺色，不跟隨手機的深色模式）：只覆蓋顏色、字體與裝飾，不改任何功能。要回到舊外觀，刪掉這一整段 style 即可 ===== */
+:root:root{
+  color-scheme:light;
   --paper:#F4EEDF; --card:#FBF7EC; --ink:#1B2233; --muted:#5B6275; --line:#D9CDAE;
   --accent:#23304F; --accent-ink:#F4EEDF; --hi:#C9A24B; --done:#4F6B58;
   --gold:#B8923F; --navy:#1B2233; --burgundy:#6E1F2D;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#141A2A; --card:#1D2540; --ink:#F1EBDC; --muted:#A8AEC0; --line:#34405E;
-  --accent:#D2B06B; --accent-ink:#1B2233; --hi:#D2B06B; --done:#7FB08F}}
-:root[data-theme="dark"]{
-  --paper:#141A2A; --card:#1D2540; --ink:#F1EBDC; --muted:#A8AEC0; --line:#34405E;
-  --accent:#D2B06B; --accent-ink:#1B2233; --hi:#D2B06B; --done:#7FB08F}
+
+
 body{background-color:var(--paper);background-image:linear-gradient(color-mix(in srgb,var(--paper) 38%,transparent),color-mix(in srgb,var(--paper) 38%,transparent)),url(img/bg.webp);background-size:auto,460px}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body{background-image:none}}
-:root[data-theme="dark"] body{background-image:none}
+
+
 
 /* 頁首：直接放在紙面上，首頁主視覺圖，標題寫在左側（手機版在上方）留白處 */
 header{background:transparent;color:var(--ink);border-bottom:1px solid color-mix(in srgb,var(--gold) 50%,transparent)}
@@ -466,16 +463,13 @@ header .who .pend[hidden]{display:none}
 body:has(.run) header .wrap::before,body:has(.result) header .wrap::before,body:has(.run) header .lead,body:has(.result) header .lead,body:has(.run) header h1::after,body:has(.result) header h1::after{display:none}
 body:has(.run) header h1,body:has(.result) header h1{position:static;transform:none;width:auto;text-align:left;font-size:1.15rem}
 body:has(.run) header .wrap,body:has(.result) header .wrap{padding-block:10px 8px}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header .wrap::before{display:none}
-  :root:not([data-theme="light"]) header h1{position:static;transform:none;width:auto;text-align:left;color:var(--ink)}
-  :root:not([data-theme="light"]) header h1::after{display:none}
-  :root:not([data-theme="light"]) header .who button,:root:not([data-theme="light"]) header .who .pend{color:var(--accent);border-color:var(--accent)}}
+
 
 nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var(--gold) 35%,transparent)}
 .area[aria-selected="true"],.chip[aria-selected="true"],.atab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#F4EEDF}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .area[aria-selected="true"],:root:not([data-theme="light"]) .chip[aria-selected="true"],:root:not([data-theme="light"]) .atab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}}
+
 .chno,.result .big{color:var(--burgundy)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chno,:root:not([data-theme="light"]) .result .big{color:var(--accent)}}
+
 .bar{background:var(--gold)}
 
 /* 卡片與按鈕 */
@@ -486,9 +480,9 @@ nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var
 .stage{border-color:#CDBD94;box-shadow:0 0 0 3px var(--card),0 0 0 4px #D6C49A}
 .player{border-top:1px solid color-mix(in srgb,var(--gold) 55%,var(--line))}
 .pbtn.main,.bigplay,.submit,.gbtn{background:var(--navy);border-color:var(--navy);color:#F4EEDF}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pbtn.main,:root:not([data-theme="light"]) .bigplay,:root:not([data-theme="light"]) .submit,:root:not([data-theme="light"]) .gbtn{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}}
+
 .track i{background:var(--navy)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .track i{background:var(--accent)}}
+
 
 /* 重量日：蠟封章 */
 .day>summary{padding-left:34px;background:url(img/icon-quill.webp) 2px 4px/24px no-repeat}
@@ -496,7 +490,7 @@ nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var
 .day.heavy .dwt{color:var(--burgundy)}
 .day.rest>summary{background:url(img/rest.webp) 2px 3px/28px no-repeat}
 .day>summary::before{margin-left:-2px}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .day.heavy>summary,:root:not([data-theme="light"]) .day.heavy .dwt{color:#E3A0AB}}
+
 
 /* 答對與答錯：換成插圖 */
 .stage>.fb.ok{font-size:0;background:rgba(79,107,88,.14) url(img/correct.webp) center/auto 62% no-repeat}
@@ -504,7 +498,7 @@ nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var
 
 /* 登入畫面 */
 .gate{background-color:var(--paper);background-image:linear-gradient(color-mix(in srgb,var(--paper) 38%,transparent),color-mix(in srgb,var(--paper) 38%,transparent)),url(img/bg.webp);background-size:auto,460px}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .gate{background-image:none}}
+
 .gtop::before{content:"";display:block;width:76px;height:76px;margin:0 auto 10px;background:url(img/app-icon.webp) center/contain no-repeat}
 .gcard h2{letter-spacing:.06em}
 .role,.nbtn{border-color:#CDBD94}
@@ -518,8 +512,8 @@ nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var
 .wprog img{width:34px;height:auto}
 .wprog .pbar{flex:1 1 100%;order:2;height:8px;border-radius:999px;background:color-mix(in srgb,var(--gold) 22%,var(--card));overflow:hidden}
 .wprog .pbar i{display:block;height:100%;background:var(--burgundy);border-radius:999px}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wprog .pbar i{background:var(--accent)}}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wprog .stamp.done{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--accent)}}
+
+
 
 /* 成績畫面 */
 .result.perfect::before{content:"";display:block;width:84px;height:150px;background:url(img/medal.webp) center/contain no-repeat}
@@ -539,7 +533,7 @@ nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var
 /* 小提琴指板圖：保留精確的程式圖，換成古典外框 */
 .vbwrap{background:var(--card);border:1px solid #CDBD94;box-shadow:0 0 0 3px var(--card),0 0 0 4px #D6C49A;margin:10px 4px}
 .vbcap{color:var(--burgundy)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .vbwrap{background:#F4EEDF}}
+
 
 /* 老師端 */
 #gStep2::before{content:"";display:block;width:84px;height:84px;margin:0 auto 4px;background:url(img/icon-key.webp) center/contain no-repeat}
@@ -567,7 +561,7 @@ nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var
   <div class="grp"><b>樂理</b><div class="chips" id="g2" role="tablist" aria-label="樂理示範章節"></div></div>
   </div>
 </div></nav>
-<main><div class="wrap" id="view"></div><div class="wrap ver">版本 14</div></main>
+<main><div class="wrap" id="view"></div><div class="wrap ver">版本 15</div></main>
 <div class="player"><div class="wrap">
   <div class="now"><div class="t1" id="nowT">還沒播放</div><div class="t2" id="nowS">選一題開始</div><div class="track"><i id="nowBar"></i></div></div>
   <button class="pbtn" id="refA" type="button">參考音 A</button>
