@@ -1,4 +1,6 @@
 <title>課後練習與音檔庫</title>
+<link rel="icon" href="img/favicon.png">
+<meta name="theme-color" content="#1B2233">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
@@ -424,6 +426,90 @@ main .wrap#view{padding-bottom:16px}
 .dpans{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}.dpans[hidden]{display:none}
 .dpans .dans,.dpans .dtans{background:#fff}
 </style>
+<style id="classical-skin">
+/* ===== 古典外觀（版本 13）：只覆蓋顏色、字體與裝飾，不改任何功能。要回到舊外觀，刪掉這一整段 style 即可 ===== */
+:root{
+  --paper:#F4EEDF; --card:#FBF7EC; --ink:#1B2233; --muted:#5B6275; --line:#D9CDAE;
+  --accent:#23304F; --accent-ink:#F4EEDF; --hi:#C9A24B; --done:#4F6B58;
+  --gold:#B8923F; --navy:#1B2233; --burgundy:#6E1F2D;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#141A2A; --card:#1D2540; --ink:#F1EBDC; --muted:#A8AEC0; --line:#34405E;
+  --accent:#D2B06B; --accent-ink:#1B2233; --hi:#D2B06B; --done:#7FB08F}}
+:root[data-theme="dark"]{
+  --paper:#141A2A; --card:#1D2540; --ink:#F1EBDC; --muted:#A8AEC0; --line:#34405E;
+  --accent:#D2B06B; --accent-ink:#1B2233; --hi:#D2B06B; --done:#7FB08F}
+body{background-color:var(--paper);background-image:linear-gradient(color-mix(in srgb,var(--paper) 84%,transparent),color-mix(in srgb,var(--paper) 84%,transparent)),url(img/bg.webp);background-size:auto,520px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body{background-image:none}}
+:root[data-theme="dark"] body{background-image:none}
+
+/* 頁首：深藍橫幅，標題疊在左側 */
+header{background:var(--navy);color:#F4EEDF}
+header .wrap{position:relative;padding-block:14px 12px}
+header .wrap::before{content:"";display:block;aspect-ratio:4.03/1;background:url(img/banner.webp) center/100% 100% no-repeat}
+header h1{position:absolute;margin:0;max-width:48%;left:calc(16px + (min(100vw,820px) - 32px)*.07);top:calc(14px + (min(100vw,820px) - 32px)/8.06);transform:translateY(-50%);
+  color:#F4EEDF;font-size:clamp(1.1rem,5vw,1.9rem);letter-spacing:.06em;line-height:1.25}
+header .lead{color:#D9D2BE;margin-top:10px}
+header .who{color:#D9D2BE}
+header .who b{color:#F4EEDF}
+header .who button{color:#E5CC8E}
+header .who{flex-wrap:wrap}
+header .who b{white-space:nowrap}
+header .who .pend{border:1px solid #E5CC8E;color:#E5CC8E;border-radius:10px;padding:1px 10px;font-size:.78rem;line-height:1.5;flex-basis:100%}
+header .who .pend[hidden]{display:none}
+body:has(.run) header .wrap::before,body:has(.result) header .wrap::before,body:has(.run) header .lead,body:has(.result) header .lead{display:none}
+body:has(.run) header h1,body:has(.result) header h1{position:static;transform:none;max-width:none;font-size:1.15rem}
+body:has(.run) header .wrap,body:has(.result) header .wrap{padding-block:10px 8px}
+
+nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var(--gold) 35%,transparent)}
+.area[aria-selected="true"],.chip[aria-selected="true"],.atab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#F4EEDF}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .area[aria-selected="true"],:root:not([data-theme="light"]) .chip[aria-selected="true"],:root:not([data-theme="light"]) .atab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}}
+.chno,.result .big{color:var(--burgundy)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chno,:root:not([data-theme="light"]) .result .big{color:var(--accent)}}
+.bar{background:var(--gold)}
+
+/* 卡片與按鈕 */
+.row,.q,.wcard,.guide,.dpitem,.pl-bar,.hrow,.rrow{box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 2px 8px rgba(27,34,51,.07)}
+@media (hover:hover){.wcard:hover,.row:hover,.q:hover{border-color:var(--gold)}}
+.wcard .id,.hrow .id{border-radius:50%;background:var(--navy);color:#F4EEDF}
+.wcard.fin .id{background:var(--done)}
+.stage{border-color:#CDBD94;box-shadow:0 0 0 3px var(--card),0 0 0 4px #D6C49A}
+.player{border-top:1px solid color-mix(in srgb,var(--gold) 55%,var(--line))}
+.pbtn.main,.bigplay,.submit,.gbtn{background:var(--navy);border-color:var(--navy);color:#F4EEDF}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pbtn.main,:root:not([data-theme="light"]) .bigplay,:root:not([data-theme="light"]) .submit,:root:not([data-theme="light"]) .gbtn{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}}
+.track i{background:var(--navy)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .track i{background:var(--accent)}}
+
+/* 重量日：蠟封章 */
+.day.heavy .dwt::after{content:"";display:inline-block;width:28px;height:26px;margin-left:6px;vertical-align:middle;background:url(img/heavy.webp) center/contain no-repeat}
+
+/* 答對與答錯：換成插圖 */
+.stage>.fb.ok{font-size:0;background:rgba(79,107,88,.14) url(img/correct.webp) center/auto 62% no-repeat}
+.stage>.fb.no{font-size:0;background:rgba(110,31,45,.10) url(img/review.webp) center/auto 52% no-repeat}
+
+/* 登入畫面 */
+.gate{background-color:var(--paper);background-image:linear-gradient(color-mix(in srgb,var(--paper) 84%,transparent),color-mix(in srgb,var(--paper) 84%,transparent)),url(img/bg.webp);background-size:auto,520px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .gate{background-image:none}}
+.gtop::before{content:"";display:block;width:76px;height:76px;margin:0 auto 10px;background:url(img/app-icon.webp) center/contain no-repeat}
+.gcard h2{letter-spacing:.06em}
+.role,.nbtn{border-color:#CDBD94}
+
+/* 本週進度章 */
+.wprog{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.wprog .st{display:flex;gap:8px;flex-wrap:wrap}
+.wprog .stamp{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.9rem;color:var(--muted);border:2px dashed #CDBD94;font-variant-numeric:tabular-nums}
+.wprog .stamp.done{border:2px solid var(--burgundy);background:var(--burgundy);color:#F4EEDF;box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--burgundy)}
+.wprog .tx{font-size:.9rem;color:var(--muted);flex:1;min-width:8em}
+.wprog img{width:34px;height:auto}
+.wprog .pbar{flex:1 1 100%;order:2;height:8px;border-radius:999px;background:color-mix(in srgb,var(--gold) 22%,var(--card));overflow:hidden}
+.wprog .pbar i{display:block;height:100%;background:var(--burgundy);border-radius:999px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wprog .pbar i{background:var(--accent)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wprog .stamp.done{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--accent)}}
+
+/* 成績畫面 */
+.result.perfect::before{content:"";display:block;width:84px;height:150px;background:url(img/medal.webp) center/contain no-repeat}
+@media (min-width:560px){.result{border:52px solid transparent;border-image:url(img/frame.webp) 170 fill/52px stretch;padding:2px 10px 6px;background:none}}
+</style>
 
 <header><div class="wrap">
   <h1>課後練習與音檔庫</h1>
@@ -440,7 +526,7 @@ main .wrap#view{padding-bottom:16px}
   <div class="grp"><b>樂理</b><div class="chips" id="g2" role="tablist" aria-label="樂理示範章節"></div></div>
   </div>
 </div></nav>
-<main><div class="wrap" id="view"></div><div class="wrap ver">版本 12</div></main>
+<main><div class="wrap" id="view"></div><div class="wrap ver">版本 13</div></main>
 <div class="player"><div class="wrap">
   <div class="now"><div class="t1" id="nowT">還沒播放</div><div class="t2" id="nowS">選一題開始</div><div class="track"><i id="nowBar"></i></div></div>
   <button class="pbtn" id="refA" type="button">參考音 A</button>
@@ -758,6 +844,18 @@ function weekPage(wn){
     b.querySelector('b').textContent=s.title;
     b.onclick=()=>startSet(wn,s,'fixed'); list.appendChild(b);
   });
+  if(ROLE==='student'){
+    const vis=w.sets.filter(s=>!HIDDEN.includes(wn+s.id)); const dn=vis.filter(s=>{const r=sc[wn+s.id];return r&&!r.redo;}).length;
+    if(vis.length){
+      const pg=document.createElement('div'); pg.className='wprog'; pg.setAttribute('aria-label','本週進度');
+      const st=document.createElement('div'); st.className='st';
+      if(vis.length>10){ const bar=document.createElement('div'); bar.className='pbar'; const fi=document.createElement('i'); fi.style.width=Math.round(dn/vis.length*100)+'%'; bar.appendChild(fi); pg.appendChild(bar); }
+      else { vis.forEach(s=>{const r=sc[wn+s.id]; const e=document.createElement('span'); e.className='stamp'+(r&&!r.redo?' done':''); e.textContent=s.id; st.appendChild(e);}); pg.appendChild(st); }
+      const tx=document.createElement('span'); tx.className='tx'; tx.textContent= dn===vis.length ? '本週的練習全部完成了' : '本週完成 '+dn+' / '+vis.length+' 組'; pg.appendChild(tx);
+      if(dn===vis.length){const im=document.createElement('img'); im.src='img/medal.webp'; im.alt=''; pg.appendChild(im);}
+      v.insertBefore(pg,list);
+    }
+  }
   v.appendChild(list); window.scrollTo({top:0});
 }
 
@@ -1580,7 +1678,7 @@ function finish(){
   const wrongNums=RUN.wrongNums||[];
   {const all=scores(), pv=all[wn+s.id]; if(RUN.mode==='fixed'){all[wn+s.id]={score:sc,total,at:Date.now(),n:(pv&&pv.n||0)+1}; store.set('wscores',all);} else if(pv){pv.n=(pv.n||1)+1; store.set('wscores',all);}}
   const v=document.getElementById('view'); v.innerHTML='';
-  const r=document.createElement('div'); r.className='result';
+  const r=document.createElement('div'); r.className='result'+(sc===total&&total>0?' perfect':'');
   r.innerHTML='<div>'+s.id+'. </div><div class="big">'+sc+' / '+total+'</div><div>用時 '+secs+' 秒</div>';
   r.firstChild.textContent=s.id+'. '+s.title+(RUN.mode==='random'?'（隨機）':RUN.mode==='retry'?'（錯題再練）':'');
   const msg=document.createElement('div');
@@ -1607,17 +1705,23 @@ function evt(wn,s,action,o){
 }
 function report(row,el){
   if(!SHEET_URL){ return; }
-  const q=store.get('pending',[]); q.push(row); store.set('pending',q); flush(el);
+  const q=store.get('pending',[]); q.push(row); store.set('pending',q); pendUI(); flush(el);
+}
+function pendUI(){
+  let b=document.getElementById('pend');
+  if(!b){const w=document.querySelector('.who'); if(!w) return; b=document.createElement('span'); b.id='pend'; b.className='pend'; b.hidden=true; w.appendChild(b);}
+  let n=0; try{n=store.get('pending',[]).length;}catch(e){}
+  b.hidden=!n; b.textContent=n?'有 '+n+' 筆紀錄還沒交給老師，連上網路會自動補交':'';
 }
 async function flush(el){
   if(!SHEET_URL) return;
   let q=store.get('pending',[]); if(!q.length) return;
   try{
     for(const row of q){ await fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(row)}); }
-    store.set('pending',[]); if(el) el.textContent='成績已經交給老師。';
-  }catch(e){ if(el) el.textContent='現在沒有網路，成績先存在這台裝置，下次打開網頁會自動補交。'; }
+    store.set('pending',[]); if(el) el.textContent='成績已經交給老師。'; pendUI();
+  }catch(e){ if(el) el.textContent='現在沒有網路，成績先存在這台裝置，下次打開網頁會自動補交。'; pendUI(); }
 }
-flush();
+flush(); pendUI();
 
 // ===================== config (hidden sets) and teacher back office =====================
 let HIDDEN = store.get('hiddenCache',[]);
