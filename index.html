@@ -2030,7 +2030,7 @@ function adminPage(wn,tab){
   window.scrollTo({top:0});
 }
 // ===================== week 7 (generated sets, engraving, 80% gate) =====================
-const PREVIEW=!/\.github\.io$/.test(location.hostname);
+const PREVIEW=!/(\.github\.io|^listening-practice-lab\.onrender\.com)$/.test(location.hostname);
 const ENG=(()=>{
   const LT='CDEFGAB', SEMI=[0,2,4,5,7,9,11];
   let CLEF=''; try{ const m=/<path d="([^"]+)" transform="translate\(-2\.16,67\.21\)/.exec(WEEKS.lib['key:s1']||''); if(m) CLEF=m[1]; }catch(e){}
