@@ -548,6 +548,30 @@ nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var
 .rcomp{border-color:var(--line)}
 </style>
 
+<style id="rbcss">
+.rbtop{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.rbtop input{font:inherit;font-size:16px;width:7.5em;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.rblock{border:2px solid var(--burgundy,#6E1F2D);border-radius:12px;padding:10px 12px;margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rblock b{flex:1 1 200px}
+.rbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;margin:0 0 14px}
+.rbgrid.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr))}
+.rbq{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px}
+.rbq.picked{outline:2px solid var(--accent)}
+.rbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rbh .no{font-weight:700}
+.rbh .lv{font-size:.75rem;border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--muted)}
+.rbh label{font-size:.85rem;display:flex;gap:4px;align-items:center;margin-left:auto}
+.rbtag{font-size:.82rem;color:var(--muted);margin:2px 0 4px}
+.rbbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.rbbtns .kbtn{padding:8px 14px;font-size:.95rem}
+.rbsc{background:#fff;border-radius:6px;overflow-x:auto;margin-top:6px;--paper:#fff}
+.rbsc svg{display:block}
+.rbsc .hl path,.rbsc .hl rect{fill:#C0272D!important;stroke:#C0272D!important}
+.rbdots{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:.8rem;color:var(--muted)}
+.rbdots i{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);font-style:normal;display:grid;place-items:center;font-size:.75rem}
+.rbdots i.on{background:#C0272D;border-color:#C0272D;color:#fff}
+.rbdots i.pre{background:var(--muted);color:#fff}
+</style>
 <header><div class="wrap">
   <h1>課後練習與音檔庫</h1>
   <p class="lead" id="leadTxt">每週課後練習：上完課回家做，網頁會自動對答案。講義音檔：翻到講義的章節和題號，按同一個號碼播放。</p>
@@ -563,7 +587,7 @@ nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var
   <div class="grp"><b>樂理</b><div class="chips" id="g2" role="tablist" aria-label="樂理示範章節"></div></div>
   </div>
 </div></nav>
-<main><div class="wrap" id="view"></div><div class="wrap ver">版本 16</div></main>
+<main><div class="wrap" id="view"></div><div class="wrap ver">版本 17</div></main>
 <div class="player"><div class="wrap">
   <div class="now"><div class="t1" id="nowT">還沒播放</div><div class="t2" id="nowS">選一題開始</div><div class="track"><i id="nowBar"></i></div></div>
   <button class="pbtn" id="refA" type="button">參考音 A</button>
@@ -801,7 +825,8 @@ function enter(role){
   document.getElementById('whoName').textContent=role==='teacher'?'老師（可以看答案）':('學生'+(nm?'：'+nm:''));
   document.getElementById('switchRole').textContent=role==='teacher'?'登出老師':'換名字';
   ROLE=role; document.documentElement.dataset.role=role;
-  if(store.get('area','week')==='lib') show(parseInt(store.get('tab',18))); else weekHome();
+  rbChip();
+  if(store.get('area','week')==='lib'){ if(store.get('tab')==='rb'&&rbCanSee()) rbPage(); else show(parseInt(store.get('tab',18))||18); } else weekHome();
 }
 function renderNames(){
   const box=document.getElementById('nameList'); box.innerHTML='';
@@ -862,7 +887,7 @@ function setArea(a){
   document.getElementById('libNav').hidden=(a!=='lib');
 }
 document.getElementById('areaWeek').onclick=()=>weekHome();
-document.getElementById('areaLib').onclick=()=>show(parseInt(store.get('tab',18)),true);
+document.getElementById('areaLib').onclick=()=>{ if(store.get('tab')==='rb'&&typeof rbCanSee==='function'&&rbCanSee()) rbPage(); else show(parseInt(store.get('tab',18))||18,true); };
 
 function scores(){return store.get('wscores',{});}
 function weekHome(){
@@ -1814,6 +1839,7 @@ async function loadConfig(){
   try{
     const r=await fetch(SHEET_URL+'?action=config'); const c=await r.json();
     HIDDEN=Array.isArray(c.hidden)?c.hidden:[]; store.set('hiddenCache',HIDDEN);
+    if(typeof rbChip==='function') rbChip();
     const cur=document.querySelector('.wk-list'); if(cur && store.get('area','week')==='week' && !RUN_ACTIVE()) { const h=document.querySelector('.chno'); if(h) weekPage(parseInt(h.textContent)); }
   }catch(e){}
 }
@@ -2297,12 +2323,157 @@ function scaleStage(q,s,stage,run,done){
     intinfo:'<p><b>① 先數度數：</b>頭尾都要算（D 到 A：D E F G A ＝ 5 個＝五度）。</p><p><b>② 再數經過幾個半音：</b>白鍵只有 <b>E–F</b>、<b>B–C</b> 是半音。</p><div class="dtbl"><table><thead><tr><th>度數</th><th>沒有經過</th><th>經過 1 個</th><th>經過 2 個</th></tr></thead><tbody><tr><td class="nm">2、3 度</td><td>大</td><td>小</td><td>—</td></tr><tr><td class="nm">4 度</td><td>增四度</td><td>完全四度</td><td>—</td></tr><tr><td class="nm">5 度</td><td>—</td><td>完全五度</td><td>減五度</td></tr><tr><td class="nm">6、7 度</td><td>—</td><td>大</td><td>小</td></tr></tbody></table></div><p style="margin-top:8px"><b>③ 七度的小技巧：倒過來看二度。</b>例：Re 到 Do（D–C）是七度，倒過來 Do 到 Re（C–D）是<b>大二度</b>，所以 Re 到 Do 是<b>小七度</b>。大變小、小變大。<br>再一個：Fa 到 Mi（F–E）是七度，倒過來 Mi 到 Fa（E–F）是小二度，所以 F–E 是大七度。</p>'});
 }
 
+</script>
+<script>
+// ===================== 節奏聽寫題庫（老師開放後學生才看得到） =====================
+const RB={"44":[{"n":1,"L":1,"b":["e e q q s s s s"],"t":"四個十六分"},{"n":2,"L":1,"b":["qd e q e e"],"t":"附點四分＋八分"},{"n":3,"L":1,"b":["e e q e e s s s s"],"t":"四個十六分"},{"n":4,"L":1,"b":["s s s s q e e s s s s"],"t":"四個十六分"},{"n":5,"L":1,"b":["s s s s q q q"],"t":"四個十六分"},{"n":6,"L":1,"b":["s s s s s s s s h"],"t":"四個十六分"},{"n":7,"L":1,"b":["s s s s e e e e q"],"t":"四個十六分"},{"n":8,"L":1,"b":["qd e e e e e"],"t":"附點四分＋八分"},{"n":9,"L":1,"b":["q e e qd e"],"t":"附點四分＋八分"},{"n":10,"L":1,"b":["q s s s s qd e"],"t":"四個十六分、附點四分＋八分"},{"n":11,"L":1,"b":["qd e e e s s s s"],"t":"附點四分＋八分、四個十六分"},{"n":12,"L":1,"b":["q s s s s q q"],"t":"四個十六分"},{"n":13,"L":1,"b":["e e e e s s s s s s s s"],"t":"四個十六分"},{"n":14,"L":1,"b":["h qd e"],"t":"附點四分＋八分"},{"n":15,"L":1,"b":["e e q s s s s s s s s"],"t":"四個十六分"},{"n":16,"L":2,"b":["e q e q s s e"],"t":"切分、十六十六八"},{"n":17,"L":2,"b":["qd e s s e ed s"],"t":"附點四分＋八分、十六十六八、附點八分＋十六分"},{"n":18,"L":2,"b":["e s s s s e e s s q"],"t":"八十六十六、十六十六八"},{"n":19,"L":2,"b":["h ed s e s s"],"t":"附點八分＋十六分、八十六十六"},{"n":20,"L":2,"b":["s s e q s s e e e"],"t":"十六十六八"},{"n":21,"L":2,"b":["q ed s h"],"t":"附點八分＋十六分"},{"n":22,"L":2,"b":["s s e s s s s e s s e s s"],"t":"十六十六八、四個十六分、八十六十六"},{"n":23,"L":2,"b":["ed s ed s qd e"],"t":"附點八分＋十六分、附點四分＋八分"},{"n":24,"L":2,"b":["e q e e s s s s s s"],"t":"切分、八十六十六、四個十六分"},{"n":25,"L":2,"b":["s s s s e s s ed s ed s"],"t":"四個十六分、八十六十六、附點八分＋十六分"},{"n":26,"L":2,"b":["s s e ed s e s s s s s s"],"t":"十六十六八、附點八分＋十六分、八十六十六、四個十六分"},{"n":27,"L":2,"b":["q e s s s s e e s s"],"t":"八十六十六、十六十六八"},{"n":28,"L":2,"b":["e q e s s e ed s"],"t":"切分、十六十六八、附點八分＋十六分"},{"n":29,"L":2,"b":["s s e ed s e q e"],"t":"十六十六八、附點八分＋十六分、切分"},{"n":30,"L":2,"b":["e q e e q e"],"t":"切分"},{"n":31,"L":3,"b":["e e e s s s ed e e"],"t":"八十六十六、十六分＋附點八分"},{"n":32,"L":3,"b":["s ed s ed ed s ed s"],"t":"十六分＋附點八分、附點八分＋十六分"},{"n":33,"L":3,"b":["e qd q ed s"],"t":"八分＋附點四分、附點八分＋十六分"},{"n":34,"L":3,"b":["hd s ed"],"t":"十六分＋附點八分"},{"n":35,"L":3,"b":["e q e s s e s ed"],"t":"切分、十六十六八、十六分＋附點八分"},{"n":36,"L":3,"b":["q s e s e s s s e s"],"t":"十六分切分、八十六十六"},{"n":37,"L":3,"b":["e s s s s e s ed e e"],"t":"八十六十六、十六十六八、十六分＋附點八分"},{"n":38,"L":3,"b":["s s s s s s e e s s s ed"],"t":"四個十六分、十六十六八、八十六十六、十六分＋附點八分"},{"n":39,"L":3,"b":["s s s s s ed s s e q"],"t":"四個十六分、十六分＋附點八分、十六十六八"},{"n":40,"L":3,"b":["e e s e s s e s s e s"],"t":"十六分切分"},{"n":41,"L":3,"b":["ed s s e s s ed e s s"],"t":"附點八分＋十六分、十六分切分、十六分＋附點八分、八十六十六"},{"n":42,"L":3,"b":["s s e e s s e qd"],"t":"十六十六八、八十六十六、八分＋附點四分"},{"n":43,"L":3,"b":["s e s s s e e qd"],"t":"十六分切分、十六十六八、八分＋附點四分"},{"n":44,"L":3,"b":["s ed s s e e qd"],"t":"十六分＋附點八分、十六十六八、八分＋附點四分"},{"n":45,"L":3,"b":["qd e ed s s ed"],"t":"附點四分＋八分、附點八分＋十六分、十六分＋附點八分"},{"n":46,"L":1,"b":["q s s s s e e q","e e e e q q"],"t":"四個十六分"},{"n":47,"L":1,"b":["e e e e qd e","q s s s s h"],"t":"附點四分＋八分、四個十六分"},{"n":48,"L":1,"b":["q q qd e","qd e h"],"t":"附點四分＋八分"},{"n":49,"L":1,"b":["q e e s s s s s s s s","qd e e e q"],"t":"四個十六分、附點四分＋八分"},{"n":50,"L":1,"b":["h s s s s s s s s","e e q q q"],"t":"四個十六分"},{"n":51,"L":1,"b":["s s s s e e q s s s s","s s s s e e e e q"],"t":"四個十六分"},{"n":52,"L":1,"b":["e e s s s s q q","qd e q q"],"t":"四個十六分、附點四分＋八分"},{"n":53,"L":1,"b":["e e s s s s q q","e e q s s s s q"],"t":"四個十六分"},{"n":54,"L":1,"b":["qd e e e e e","s s s s q e e q"],"t":"附點四分＋八分、四個十六分"},{"n":55,"L":1,"b":["e e q qd e","qd e q q"],"t":"附點四分＋八分"},{"n":56,"L":1,"b":["s s s s q h","e e e e s s s s q"],"t":"四個十六分"},{"n":57,"L":1,"b":["e e s s s s q e e","q e e e e q"],"t":"四個十六分"},{"n":58,"L":1,"b":["e e s s s s qd e","q q e e q"],"t":"四個十六分、附點四分＋八分"},{"n":59,"L":1,"b":["q s s s s qd e","e e s s s s q q"],"t":"四個十六分、附點四分＋八分"},{"n":60,"L":1,"b":["qd e s s s s e e","qd e h"],"t":"附點四分＋八分、四個十六分"},{"n":61,"L":2,"b":["ed s ed s q e s s","q s s e s s e q"],"t":"附點八分＋十六分、八十六十六、十六十六八"},{"n":62,"L":2,"b":["e s s s s e s s e ed s","e q e h"],"t":"八十六十六、十六十六八、附點八分＋十六分、切分"},{"n":63,"L":2,"b":["s s e ed s ed s s s s s","e q e h"],"t":"十六十六八、附點八分＋十六分、四個十六分、切分"},{"n":64,"L":2,"b":["e s s q s s s s e s s","ed s s s e e s s q"],"t":"八十六十六、四個十六分、附點八分＋十六分、十六十六八"},{"n":65,"L":2,"b":["e e ed s e q e","ed s q s s e q"],"t":"附點八分＋十六分、切分、十六十六八"},{"n":66,"L":2,"b":["e q e e s s e s s","ed s q s s e q"],"t":"切分、八十六十六、附點八分＋十六分、十六十六八"},{"n":67,"L":2,"b":["s s e s s s s s s e q","e s s s s s s s s e q"],"t":"十六十六八、四個十六分、八十六十六"},{"n":68,"L":2,"b":["qd e e s s s s e","s s s s s s s s h"],"t":"附點四分＋八分、八十六十六、十六十六八、四個十六分"},{"n":69,"L":2,"b":["e q e s s e s s s s","s s e q s s s s q"],"t":"切分、十六十六八、四個十六分"},{"n":70,"L":2,"b":["e e ed s h","ed s q e s s q"],"t":"附點八分＋十六分、八十六十六"},{"n":71,"L":2,"b":["q ed s s s s s ed s","e q e q q"],"t":"附點八分＋十六分、四個十六分、切分"},{"n":72,"L":2,"b":["e s s e s s s s s s e s s","e q e s s e q"],"t":"八十六十六、四個十六分、切分、十六十六八"},{"n":73,"L":2,"b":["e q e q s s e","e s s ed s s s e q"],"t":"切分、十六十六八、八十六十六、附點八分＋十六分"},{"n":74,"L":2,"b":["s s s s s s e s s e q","e s s s s s s s s e q"],"t":"四個十六分、十六十六八、八十六十六"},{"n":75,"L":2,"b":["s s e ed s e e s s s s","qd e h"],"t":"十六十六八、附點八分＋十六分、四個十六分、附點四分＋八分"},{"n":76,"L":2,"b":["s s e e s s e s s q","qd e q q"],"t":"十六十六八、八十六十六、附點四分＋八分"},{"n":77,"L":2,"b":["s s e e s s qd e","q s s e h"],"t":"十六十六八、八十六十六、附點四分＋八分"},{"n":78,"L":2,"b":["q ed s e q e","q e e s s e q"],"t":"附點八分＋十六分、切分、十六十六八"},{"n":79,"L":2,"b":["s s e e s s h","e s s e e h"],"t":"十六十六八、八十六十六"},{"n":80,"L":2,"b":["qd e e q e","h ed s q"],"t":"附點四分＋八分、切分、附點八分＋十六分"},{"n":81,"L":2,"b":["e s s s s s s s s e e s s","e q e s s e q"],"t":"八十六十六、四個十六分、十六十六八、切分"},{"n":82,"L":2,"b":["s s s s s s e e s s s s s s","s s e s s s s q q"],"t":"四個十六分、十六十六八、八十六十六"},{"n":83,"L":2,"b":["s s s s ed s ed s e e","qd e ed s q"],"t":"四個十六分、附點八分＋十六分、附點四分＋八分"},{"n":84,"L":2,"b":["e e ed s e s s ed s","q ed s h"],"t":"附點八分＋十六分、八十六十六"},{"n":85,"L":2,"b":["e s s ed s e e q","s s s s q h"],"t":"八十六十六、附點八分＋十六分、四個十六分"},{"n":86,"L":2,"b":["e e s s s s e q e","e s s q h"],"t":"四個十六分、切分、八十六十六"},{"n":87,"L":2,"b":["ed s s s s s q e s s","e s s ed s e s s q"],"t":"附點八分＋十六分、四個十六分、八十六十六"},{"n":88,"L":2,"b":["s s e s s s s ed s q","e q e e s s q"],"t":"十六十六八、四個十六分、附點八分＋十六分、切分、八十六十六"},{"n":89,"L":2,"b":["e s s ed s qd e","s s e q ed s q"],"t":"八十六十六、附點八分＋十六分、附點四分＋八分、十六十六八"},{"n":90,"L":2,"b":["h e q e","s s s s e s s s s s s q"],"t":"切分、四個十六分、八十六十六"},{"n":91,"L":2,"b":["e s s s s e e e s s e","q e e e s s q"],"t":"八十六十六、十六十六八"},{"n":92,"L":2,"b":["qd e ed s s s e","ed s e s s h"],"t":"附點四分＋八分、附點八分＋十六分、十六十六八、八十六十六"},{"n":93,"L":2,"b":["e q e e s s e e","hd q"],"t":"切分、八十六十六"},{"n":94,"L":2,"b":["hd e s s","e q e s s s s q"],"t":"八十六十六、切分、四個十六分"},{"n":95,"L":2,"b":["e e e s s e q e","ed s e s s e s s q"],"t":"八十六十六、切分、附點八分＋十六分"},{"n":96,"L":3,"b":["e s s s s s s e qd","e s s q e e q"],"t":"八十六十六、四個十六分、八分＋附點四分"},{"n":97,"L":3,"b":["s e s e e s ed s s s s","s ed q h"],"t":"十六分切分、十六分＋附點八分、四個十六分"},{"n":98,"L":3,"b":["qd e s e s s ed","q q s s e q"],"t":"附點四分＋八分、十六分切分、十六分＋附點八分、十六十六八"},{"n":99,"L":3,"b":["e e s ed e qd","e q e s s s s q"],"t":"十六分＋附點八分、八分＋附點四分、切分、四個十六分"},{"n":100,"L":3,"b":["s ed e e e qd","e qd e s s q"],"t":"十六分＋附點八分、八分＋附點四分、八十六十六"},{"n":101,"L":3,"b":["q s s s s e qd","e s s e s s ed s q"],"t":"四個十六分、八分＋附點四分、八十六十六、附點八分＋十六分"},{"n":102,"L":3,"b":["e s s s s e e q e","s ed ed s ed s q"],"t":"八十六十六、十六十六八、切分、十六分＋附點八分、附點八分＋十六分"},{"n":103,"L":3,"b":["e qd s s s s ed s","s e s q h"],"t":"八分＋附點四分、四個十六分、附點八分＋十六分、十六分切分"},{"n":104,"L":3,"b":["s ed s e s ed s s s e","s s s s ed s h"],"t":"十六分＋附點八分、十六分切分、附點八分＋十六分、十六十六八、四個十六分"},{"n":105,"L":3,"b":["qd e e s s ed s","s s s s s e s h"],"t":"附點四分＋八分、八十六十六、附點八分＋十六分、四個十六分、十六分切分"},{"n":106,"L":3,"b":["ed s s ed e s s s ed","ed s s e s s s e q"],"t":"附點八分＋十六分、十六分＋附點八分、八十六十六、十六分切分、十六十六八"},{"n":107,"L":3,"b":["e s s s s e s ed s ed","qd e s s e q"],"t":"八十六十六、十六十六八、十六分＋附點八分、附點四分＋八分"},{"n":108,"L":3,"b":["ed s s ed s ed s s s s","s e s q s e s q"],"t":"附點八分＋十六分、十六分＋附點八分、四個十六分、十六分切分"},{"n":109,"L":3,"b":["h e q e","s e s ed s s s e q"],"t":"切分、十六分切分、附點八分＋十六分、十六十六八"},{"n":110,"L":3,"b":["hd e s s","ed s s ed s s e q"],"t":"八十六十六、附點八分＋十六分、十六分＋附點八分、十六十六八"},{"n":111,"L":3,"b":["e e ed s s e s s e s","s e s e s s h"],"t":"附點八分＋十六分、十六分切分、八十六十六"},{"n":112,"L":3,"b":["e qd ed s q","s ed ed s s e s q"],"t":"八分＋附點四分、附點八分＋十六分、十六分＋附點八分、十六分切分"},{"n":113,"L":3,"b":["s e s e e e qd","s ed e e h"],"t":"十六分切分、八分＋附點四分、十六分＋附點八分"},{"n":114,"L":3,"b":["e e s e s s s e s s e","s e s s ed ed s q"],"t":"十六分切分、十六十六八、十六分＋附點八分、附點八分＋十六分"},{"n":115,"L":3,"b":["s s e s s e e q e","s ed s ed e s s q"],"t":"十六十六八、切分、十六分＋附點八分、八十六十六"},{"n":116,"L":3,"b":["s e s ed s e qd","e e s ed s s e q"],"t":"十六分切分、附點八分＋十六分、八分＋附點四分、十六分＋附點八分、十六十六八"},{"n":117,"L":3,"b":["s s s s s ed qd e","e q e e s s q"],"t":"四個十六分、十六分＋附點八分、附點四分＋八分、切分、八十六十六"},{"n":118,"L":3,"b":["e q e s e s s s s s","e qd e s s q"],"t":"切分、十六分切分、四個十六分、八分＋附點四分、八十六十六"},{"n":119,"L":3,"b":["e qd e s s ed s","s s s s s s s s q q"],"t":"八分＋附點四分、八十六十六、附點八分＋十六分、四個十六分"},{"n":120,"L":3,"b":["e qd e qd","s s e s ed e s s q"],"t":"八分＋附點四分、十六十六八、十六分＋附點八分、八十六十六"},{"n":121,"L":3,"b":["e s s e e s ed e s s","qd e s s e q"],"t":"八十六十六、十六分＋附點八分、附點四分＋八分、十六十六八"},{"n":122,"L":3,"b":["e s s ed s s ed s ed","s ed ed s s ed q"],"t":"八十六十六、附點八分＋十六分、十六分＋附點八分"},{"n":123,"L":3,"b":["hd s s e","e qd h"],"t":"十六十六八、八分＋附點四分"},{"n":124,"L":3,"b":["e qd ed s s ed","q s s s s s e s q"],"t":"八分＋附點四分、附點八分＋十六分、十六分＋附點八分、四個十六分、十六分切分"},{"n":125,"L":3,"b":["e qd s ed e s s","e q e q q"],"t":"八分＋附點四分、十六分＋附點八分、八十六十六、切分"},{"n":126,"L":3,"b":["s e s s e s e qd","s e s s ed q q"],"t":"十六分切分、八分＋附點四分、十六分＋附點八分"},{"n":127,"L":3,"b":["e e s s s s s e s e s s","s e s e s s e s s q"],"t":"四個十六分、十六分切分、八十六十六"},{"n":128,"L":3,"b":["qd e s e s e s s","s ed ed s h"],"t":"附點四分＋八分、十六分切分、八十六十六、十六分＋附點八分、附點八分＋十六分"},{"n":129,"L":3,"b":["s e s s ed e qd","s ed ed s s s s s q"],"t":"十六分切分、十六分＋附點八分、八分＋附點四分、附點八分＋十六分、四個十六分"},{"n":130,"L":3,"b":["qd e e e s e s","e s s s e s ed s q"],"t":"附點四分＋八分、十六分切分、八十六十六、附點八分＋十六分"},{"n":131,"L":3,"b":["s s s s ed s s s s s s e s","e qd e s s q"],"t":"四個十六分、附點八分＋十六分、十六分切分、八分＋附點四分、八十六十六"},{"n":132,"L":3,"b":["ed s s ed e s s s s e","qd e e e q"],"t":"附點八分＋十六分、十六分＋附點八分、八十六十六、十六十六八、附點四分＋八分"},{"n":133,"L":3,"b":["s s s s s e s ed s e s s","s e s s s s s s e s q"],"t":"四個十六分、十六分切分、附點八分＋十六分、八十六十六"},{"n":134,"L":3,"b":["s ed e e s s e s ed","s e s e s s h"],"t":"十六分＋附點八分、十六十六八、十六分切分、八十六十六"},{"n":135,"L":3,"b":["e qd ed s e s s","s s s s e e ed s q"],"t":"八分＋附點四分、附點八分＋十六分、八十六十六、四個十六分"},{"n":136,"L":3,"b":["e s s s e s s ed ed s","s e s s e s ed s q"],"t":"八十六十六、十六分切分、十六分＋附點八分、附點八分＋十六分"},{"n":137,"L":3,"b":["e e q s e s s s s s","s ed s e s h"],"t":"十六分切分、四個十六分、十六分＋附點八分"},{"n":138,"L":3,"b":["e qd e q e","qd e s e s q"],"t":"八分＋附點四分、切分、附點四分＋八分、十六分切分"},{"n":139,"L":3,"b":["ed s q s e s s ed","qd e h"],"t":"附點八分＋十六分、十六分切分、十六分＋附點八分、附點四分＋八分"},{"n":140,"L":3,"b":["e e e e s s e s s s s","s s e s e s s s s s q"],"t":"十六十六八、四個十六分、十六分切分"},{"n":141,"L":3,"b":["qd e s s e s ed","s e s s s e h"],"t":"附點四分＋八分、十六十六八、十六分＋附點八分、十六分切分"},{"n":142,"L":3,"b":["e e s ed s s e s ed","q s s e h"],"t":"十六分＋附點八分、十六十六八"},{"n":143,"L":3,"b":["e s s e s s e q e","s e s ed s s e s q"],"t":"八十六十六、切分、十六分切分、附點八分＋十六分"},{"n":144,"L":3,"b":["s s s s ed s e q e","s ed q h"],"t":"四個十六分、附點八分＋十六分、切分、十六分＋附點八分"},{"n":145,"L":3,"b":["e qd s s s s s s e","s s e s s s s s s s s q"],"t":"八分＋附點四分、四個十六分、十六十六八"},{"n":146,"L":3,"b":["e e s ed q s e s","e qd s e s q"],"t":"十六分＋附點八分、十六分切分、八分＋附點四分"},{"n":147,"L":3,"b":["ed s q h","s ed ed s h"],"t":"附點八分＋十六分、十六分＋附點八分"},{"n":148,"L":3,"b":["e e e e q s s s s","s ed s e s e s s q"],"t":"四個十六分、十六分＋附點八分、十六分切分、八十六十六"},{"n":149,"L":3,"b":["e q e s e s s ed","s s s s e s s s s e q"],"t":"切分、十六分切分、十六分＋附點八分、四個十六分、八十六十六、十六十六八"},{"n":150,"L":3,"b":["e qd s s e s s s s","e q e e s s q"],"t":"八分＋附點四分、十六十六八、四個十六分、切分、八十六十六"}],"68":[{"n":1,"L":1,"b":["q e s s e e"],"t":"十六十六八八"},{"n":2,"L":1,"b":["q e e e e"],"t":""},{"n":3,"L":1,"b":["qd e e e"],"t":""},{"n":4,"L":1,"b":["qd e q"],"t":"八分＋四分"},{"n":5,"L":1,"b":["e s s e qd"],"t":"八十六十六八"},{"n":6,"L":1,"b":["ed s e q e"],"t":"附點八分＋十六分＋八分"},{"n":7,"L":1,"b":["q e e e s s"],"t":"八八十六十六"},{"n":8,"L":1,"b":["q e e s s e"],"t":"八十六十六八"},{"n":9,"L":1,"b":["s s e e e e e"],"t":"十六十六八八"},{"n":10,"L":1,"b":["ed s e qd"],"t":"附點八分＋十六分＋八分"},{"n":11,"L":1,"b":["e q e e e"],"t":"八分＋四分"},{"n":12,"L":1,"b":["e e s s q e"],"t":"八八十六十六"},{"n":13,"L":1,"b":["e e e e s s e"],"t":"八十六十六八"},{"n":14,"L":1,"b":["e e e e q"],"t":"八分＋四分"},{"n":15,"L":1,"b":["s s e e q e"],"t":"十六十六八八"},{"n":16,"L":2,"b":["e e e e e s s"],"t":"八八十六十六"},{"n":17,"L":2,"b":["e e s s e e s s"],"t":"八八十六十六"},{"n":18,"L":2,"b":["e s s e e s s e"],"t":"八十六十六八"},{"n":19,"L":2,"b":["s s e e e s s e"],"t":"十六十六八八、八十六十六八"},{"n":20,"L":2,"b":["e e s s ed s e"],"t":"八八十六十六、附點八分＋十六分＋八分"},{"n":21,"L":2,"b":["qd s s e e"],"t":"十六十六八八"},{"n":22,"L":2,"b":["e q e q"],"t":"八分＋四分"},{"n":23,"L":2,"b":["e s s e e q"],"t":"八十六十六八、八分＋四分"},{"n":24,"L":2,"b":["qd ed s e"],"t":"附點八分＋十六分＋八分"},{"n":25,"L":2,"b":["s s e e s s e e"],"t":"十六十六八八"},{"n":26,"L":2,"b":["e q q e"],"t":"八分＋四分"},{"n":27,"L":2,"b":["ed s e e s s e"],"t":"附點八分＋十六分＋八分、八十六十六八"},{"n":28,"L":2,"b":["e q s s e e"],"t":"八分＋四分、十六十六八八"},{"n":29,"L":2,"b":["e s s e s s e e"],"t":"八十六十六八、十六十六八八"},{"n":30,"L":2,"b":["ed s e ed s e"],"t":"附點八分＋十六分＋八分"},{"n":31,"L":3,"b":["e ed s e e s s"],"t":"八分＋附點八分＋十六分、八八十六十六"},{"n":32,"L":3,"b":["s s s s s s s s e s s"],"t":"六個十六分、十六十六八十六十六"},{"n":33,"L":3,"b":["e e s s s s s s e"],"t":"八八十六十六、四個十六分＋八分"},{"n":34,"L":3,"b":["e ed s e ed s"],"t":"八分＋附點八分＋十六分"},{"n":35,"L":3,"b":["s s s s e s s e e"],"t":"四個十六分＋八分、十六十六八八"},{"n":36,"L":3,"b":["ed s e e s s s s"],"t":"附點八分＋十六分＋八分、八分＋四個十六分"},{"n":37,"L":3,"b":["s s s s s s s s s s s s"],"t":"六個十六分"},{"n":38,"L":3,"b":["s s s s s s e e s s"],"t":"六個十六分、八八十六十六"},{"n":39,"L":3,"b":["e s s s s e ed s"],"t":"八分＋四個十六分、八分＋附點八分＋十六分"},{"n":40,"L":3,"b":["s s e e s s e s s"],"t":"十六十六八八、十六十六八十六十六"},{"n":41,"L":3,"b":["s s s s e e s s s s"],"t":"四個十六分＋八分、八分＋四個十六分"},{"n":42,"L":3,"b":["e ed s s s s s e"],"t":"八分＋附點八分＋十六分、四個十六分＋八分"},{"n":43,"L":3,"b":["s s s s s s ed s e"],"t":"六個十六分、附點八分＋十六分＋八分"},{"n":44,"L":3,"b":["s s s s e e ed s"],"t":"四個十六分＋八分、八分＋附點八分＋十六分"},{"n":45,"L":3,"b":["e s s e s s e s s"],"t":"八十六十六八、十六十六八十六十六"},{"n":46,"L":1,"b":["e e s s qd","hd"],"t":"八八十六十六"},{"n":47,"L":1,"b":["q e s s e e","hd"],"t":"十六十六八八"},{"n":48,"L":1,"b":["ed s e q e","hd"],"t":"附點八分＋十六分＋八分"},{"n":49,"L":1,"b":["q e e e e","s s e e qd"],"t":"十六十六八八"},{"n":50,"L":1,"b":["e s s e e q","hd"],"t":"八十六十六八、八分＋四分"},{"n":51,"L":1,"b":["e s s e e e e","ed s e q e"],"t":"八十六十六八、附點八分＋十六分＋八分"},{"n":52,"L":1,"b":["e e e q e","e e e qd"],"t":""},{"n":53,"L":1,"b":["e q s s e e","hd"],"t":"八分＋四分、十六十六八八"},{"n":54,"L":1,"b":["q e e e s s","e e e qd"],"t":"八八十六十六"},{"n":55,"L":1,"b":["e q qd","ed s e qd"],"t":"八分＋四分、附點八分＋十六分＋八分"},{"n":56,"L":1,"b":["e e s s q e","e e e q e"],"t":"八八十六十六"},{"n":57,"L":1,"b":["e q e q","hd"],"t":"八分＋四分"},{"n":58,"L":1,"b":["ed s e e e e","e q q e"],"t":"附點八分＋十六分＋八分、八分＋四分"},{"n":59,"L":1,"b":["ed s e ed s e","qd qd"],"t":"附點八分＋十六分＋八分"},{"n":60,"L":1,"b":["e e e q e","qd q e"],"t":""},{"n":61,"L":2,"b":["e e s s e s s e","q e qd"],"t":"八八十六十六、八十六十六八"},{"n":62,"L":2,"b":["e s s e e e e","e e s s qd"],"t":"八十六十六八、八八十六十六"},{"n":63,"L":2,"b":["e e e ed s e","s s e e q e"],"t":"附點八分＋十六分＋八分、十六十六八八"},{"n":64,"L":2,"b":["e e s s ed s e","e e s s q e"],"t":"八八十六十六、附點八分＋十六分＋八分"},{"n":65,"L":2,"b":["s s e e e s s e","hd"],"t":"十六十六八八、八十六十六八"},{"n":66,"L":2,"b":["s s e e s s e e","s s e e q e"],"t":"十六十六八八"},{"n":67,"L":2,"b":["ed s e e q","e q qd"],"t":"附點八分＋十六分＋八分、八分＋四分"},{"n":68,"L":2,"b":["e s s e ed s e","s s e e q e"],"t":"八十六十六八、附點八分＋十六分＋八分、十六十六八八"},{"n":69,"L":2,"b":["s s e e ed s e","ed s e q e"],"t":"十六十六八八、附點八分＋十六分＋八分"},{"n":70,"L":2,"b":["e e s s s s e e","e s s e q e"],"t":"八八十六十六、十六十六八八、八十六十六八"},{"n":71,"L":2,"b":["e q e e s s","e s s e q e"],"t":"八分＋四分、八八十六十六、八十六十六八"},{"n":72,"L":2,"b":["e e e ed s e","e q q e"],"t":"附點八分＋十六分＋八分、八分＋四分"},{"n":73,"L":2,"b":["e q q e","s s e e qd"],"t":"八分＋四分、十六十六八八"},{"n":74,"L":2,"b":["e q e e s s","hd"],"t":"八分＋四分、八八十六十六"},{"n":75,"L":2,"b":["e e e e q","s s e e qd"],"t":"八分＋四分、十六十六八八"},{"n":76,"L":2,"b":["s s e e e e e","ed s e q e"],"t":"十六十六八八、附點八分＋十六分＋八分"},{"n":77,"L":2,"b":["s s e e ed s e","s s e e q e"],"t":"十六十六八八、附點八分＋十六分＋八分"},{"n":78,"L":2,"b":["q e s s e e","e s s e qd"],"t":"十六十六八八、八十六十六八"},{"n":79,"L":2,"b":["e s s e ed s e","e q q e"],"t":"八十六十六八、附點八分＋十六分＋八分、八分＋四分"},{"n":80,"L":2,"b":["e e s s qd","s s e e qd"],"t":"八八十六十六、十六十六八八"},{"n":81,"L":2,"b":["e e s s qd","e q q e"],"t":"八八十六十六、八分＋四分"},{"n":82,"L":2,"b":["ed s e e q","hd"],"t":"附點八分＋十六分＋八分、八分＋四分"},{"n":83,"L":2,"b":["e q e s s e","hd"],"t":"八分＋四分、八十六十六八"},{"n":84,"L":2,"b":["q e e s s e","e s s e q e"],"t":"八十六十六八"},{"n":85,"L":2,"b":["e e s s e s s e","ed s e qd"],"t":"八八十六十六、八十六十六八、附點八分＋十六分＋八分"},{"n":86,"L":2,"b":["e q qd","e q qd"],"t":"八分＋四分"},{"n":87,"L":2,"b":["ed s e e s s e","hd"],"t":"附點八分＋十六分＋八分、八十六十六八"},{"n":88,"L":2,"b":["e e s s e q","e s s e q e"],"t":"八八十六十六、八分＋四分、八十六十六八"},{"n":89,"L":2,"b":["e q ed s e","q e q e"],"t":"八分＋四分、附點八分＋十六分＋八分"},{"n":90,"L":2,"b":["e s s e e e e","e e s s q e"],"t":"八十六十六八、八八十六十六"},{"n":91,"L":2,"b":["s s e e e e s s","hd"],"t":"十六十六八八、八八十六十六"},{"n":92,"L":2,"b":["e s s e s s e e","hd"],"t":"八十六十六八、十六十六八八"},{"n":93,"L":2,"b":["e s s e e e s s","s s e e qd"],"t":"八十六十六八、八八十六十六、十六十六八八"},{"n":94,"L":2,"b":["s s e e e q","e e s s q e"],"t":"十六十六八八、八分＋四分、八八十六十六"},{"n":95,"L":2,"b":["e s s e e s s e","hd"],"t":"八十六十六八"},{"n":96,"L":3,"b":["ed s e e s s s s","s s s s e qd"],"t":"附點八分＋十六分＋八分、八分＋四個十六分、四個十六分＋八分"},{"n":97,"L":3,"b":["s s s s e s s s s e","ed s e q e"],"t":"四個十六分＋八分、附點八分＋十六分＋八分"},{"n":98,"L":3,"b":["e ed s e ed s","s s s s e qd"],"t":"八分＋附點八分＋十六分、四個十六分＋八分"},{"n":99,"L":3,"b":["s s e s s s s e e","e s s s s q e"],"t":"十六十六八十六十六、十六十六八八、八分＋四個十六分"},{"n":100,"L":3,"b":["s s s s e s s s s e","ed s e qd"],"t":"四個十六分＋八分、附點八分＋十六分＋八分"},{"n":101,"L":3,"b":["e s s e e ed s","e s s e q e"],"t":"八十六十六八、八分＋附點八分＋十六分"},{"n":102,"L":3,"b":["e e s s e s s s s","s s e s s q e"],"t":"八八十六十六、八分＋四個十六分、十六十六八十六十六"},{"n":103,"L":3,"b":["e ed s s s s s s s","e s s s s q e"],"t":"八分＋附點八分＋十六分、六個十六分、八分＋四個十六分"},{"n":104,"L":3,"b":["s s s s s s ed s e","e ed s qd"],"t":"六個十六分、附點八分＋十六分＋八分、八分＋附點八分＋十六分"},{"n":105,"L":3,"b":["e s s e ed s e","e ed s q e"],"t":"八十六十六八、附點八分＋十六分＋八分、八分＋附點八分＋十六分"},{"n":106,"L":3,"b":["ed s e e s s s s","s s e e qd"],"t":"附點八分＋十六分＋八分、八分＋四個十六分、十六十六八八"},{"n":107,"L":3,"b":["e s s s s s s e s s","s s s s e qd"],"t":"八分＋四個十六分、十六十六八十六十六、四個十六分＋八分"},{"n":108,"L":3,"b":["e s s s s ed s e","e e s s q e"],"t":"八分＋四個十六分、附點八分＋十六分＋八分、八八十六十六"},{"n":109,"L":3,"b":["s s s s s s e e s s","e e s s q e"],"t":"六個十六分、八八十六十六"},{"n":110,"L":3,"b":["s s s s s s e q","s s s s s s q e"],"t":"六個十六分、八分＋四分"},{"n":111,"L":3,"b":["e s s e e s s s s","s s e s s qd"],"t":"八十六十六八、八分＋四個十六分、十六十六八十六十六"},{"n":112,"L":3,"b":["s s e s s e ed s","ed s e qd"],"t":"十六十六八十六十六、八分＋附點八分＋十六分、附點八分＋十六分＋八分"},{"n":113,"L":3,"b":["e s s s s e s s e","s s e e qd"],"t":"八分＋四個十六分、八十六十六八、十六十六八八"},{"n":114,"L":3,"b":["e s s s s e e s s","e e s s q e"],"t":"八分＋四個十六分、八八十六十六"},{"n":115,"L":3,"b":["s s s s e ed s e","s s s s s s q e"],"t":"四個十六分＋八分、附點八分＋十六分＋八分、六個十六分"},{"n":116,"L":3,"b":["s s s s s s s s e s s","s s s s e q e"],"t":"六個十六分、十六十六八十六十六、四個十六分＋八分"},{"n":117,"L":3,"b":["s s e e ed s e","e ed s qd"],"t":"十六十六八八、附點八分＋十六分＋八分、八分＋附點八分＋十六分"},{"n":118,"L":3,"b":["s s s s s s s s s s s s","e s s e qd"],"t":"六個十六分、八十六十六八"},{"n":119,"L":3,"b":["e s s s s s s e s s","s s e e q e"],"t":"八分＋四個十六分、十六十六八十六十六、十六十六八八"},{"n":120,"L":3,"b":["s s s s e e s s s s","s s e s s qd"],"t":"四個十六分＋八分、八分＋四個十六分、十六十六八十六十六"},{"n":121,"L":3,"b":["e s s s s s s e s s","ed s e qd"],"t":"八分＋四個十六分、十六十六八十六十六、附點八分＋十六分＋八分"},{"n":122,"L":3,"b":["e q s s s s e","s s e s s q e"],"t":"八分＋四分、四個十六分＋八分、十六十六八十六十六"},{"n":123,"L":3,"b":["s s e e s s e s s","e ed s qd"],"t":"十六十六八八、十六十六八十六十六、八分＋附點八分＋十六分"},{"n":124,"L":3,"b":["e s s s s s s e e","s s e s s q e"],"t":"八分＋四個十六分、十六十六八八、十六十六八十六十六"},{"n":125,"L":3,"b":["s s s s s s s s e e","s s e s s q e"],"t":"六個十六分、十六十六八八、十六十六八十六十六"},{"n":126,"L":3,"b":["s s s s s s e ed s","s s e s s q e"],"t":"六個十六分、八分＋附點八分＋十六分、十六十六八十六十六"},{"n":127,"L":3,"b":["e ed s e e s s","s s s s s s q e"],"t":"八分＋附點八分＋十六分、八八十六十六、六個十六分"},{"n":128,"L":3,"b":["s s s s s s e s s e","e ed s q e"],"t":"六個十六分、八十六十六八、八分＋附點八分＋十六分"},{"n":129,"L":3,"b":["e e s s ed s e","s s e s s q e"],"t":"八八十六十六、附點八分＋十六分＋八分、十六十六八十六十六"},{"n":130,"L":3,"b":["s s s s e e ed s","s s s s e q e"],"t":"四個十六分＋八分、八分＋附點八分＋十六分"},{"n":131,"L":3,"b":["e ed s s s e s s","s s e e q e"],"t":"八分＋附點八分＋十六分、十六十六八十六十六、十六十六八八"},{"n":132,"L":3,"b":["ed s e e ed s","e ed s qd"],"t":"附點八分＋十六分＋八分、八分＋附點八分＋十六分"},{"n":133,"L":3,"b":["e ed s s s e e","e q q e"],"t":"八分＋附點八分＋十六分、十六十六八八、八分＋四分"},{"n":134,"L":3,"b":["e q s s e s s","s s e e qd"],"t":"八分＋四分、十六十六八十六十六、十六十六八八"},{"n":135,"L":3,"b":["e ed s ed s e","e s s e q e"],"t":"八分＋附點八分＋十六分、附點八分＋十六分＋八分、八十六十六八"},{"n":136,"L":3,"b":["e q s s s s s s","e e s s qd"],"t":"八分＋四分、六個十六分、八八十六十六"},{"n":137,"L":3,"b":["ed s e s s s s s s","s s e s s q e"],"t":"附點八分＋十六分＋八分、六個十六分、十六十六八十六十六"},{"n":138,"L":3,"b":["s s e s s e ed s","s s s s s s qd"],"t":"十六十六八十六十六、八分＋附點八分＋十六分、六個十六分"},{"n":139,"L":3,"b":["e ed s ed s e","s s s s e qd"],"t":"八分＋附點八分＋十六分、附點八分＋十六分＋八分、四個十六分＋八分"},{"n":140,"L":3,"b":["s s s s s s e e s s","e s s s s qd"],"t":"六個十六分、八八十六十六、八分＋四個十六分"},{"n":141,"L":3,"b":["e s s s s e e s s","e q q e"],"t":"八分＋四個十六分、八八十六十六、八分＋四分"},{"n":142,"L":3,"b":["s s s s e ed s e","e ed s q e"],"t":"四個十六分＋八分、附點八分＋十六分＋八分、八分＋附點八分＋十六分"},{"n":143,"L":3,"b":["e s s s s e q","s s e s s q e"],"t":"八分＋四個十六分、八分＋四分、十六十六八十六十六"},{"n":144,"L":3,"b":["s s e e s s s s s s","e s s s s qd"],"t":"十六十六八八、六個十六分、八分＋四個十六分"},{"n":145,"L":3,"b":["s s s s s s s s s s s s","ed s e qd"],"t":"六個十六分、附點八分＋十六分＋八分"},{"n":146,"L":3,"b":["s s e s s s s s s s s","s s s s e q e"],"t":"十六十六八十六十六、六個十六分、四個十六分＋八分"},{"n":147,"L":3,"b":["s s s s e s s s s e","e q qd"],"t":"四個十六分＋八分、八分＋四分"},{"n":148,"L":3,"b":["e e s s e s s e","s s s s s s q e"],"t":"八八十六十六、八十六十六八、六個十六分"},{"n":149,"L":3,"b":["s s s s e e s s e","e e s s q e"],"t":"四個十六分＋八分、八十六十六八、八八十六十六"},{"n":150,"L":3,"b":["s s s s s s s s s s e","e s s s s q e"],"t":"六個十六分、四個十六分＋八分、八分＋四個十六分"}]};
+const RB_KEY='open:rbank';
+function rbOpen(){ return HIDDEN.includes(RB_KEY); }
+function rbCanSee(){ return ROLE==='teacher'||rbOpen(); }
+function rbChip(){
+  let b=document.getElementById('tabRB');
+  if(!b){ b=document.createElement('button'); b.className='chip'; b.type='button'; b.role='tab'; b.id='tabRB'; b.onclick=()=>rbPage(); document.getElementById('g1').appendChild(b); }
+  b.textContent=(ROLE==='teacher'&&!rbOpen()?'🔒 ':'')+'節奏題庫';
+  b.hidden=!rbCanSee();
+  if(!rbCanSee()&&store.get('tab')==='rb'){ store.set('tab',18); if(document.getElementById('rbview')) show(18); }
+}
+let RBM='44', RBVF=null;
+function rbVex(){
+  if(window.Vex) return Promise.resolve();
+  if(RBVF) return RBVF;
+  RBVF=new Promise((ok,no)=>{const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/vexflow@4.2.3/build/cjs/vexflow.js'; sc.onload=ok; sc.onerror=()=>{RBVF=null;no();}; document.head.appendChild(sc);});
+  return RBVF;
+}
+const RBLEN={w:16,hd:12,h:8,qd:6,q:4,ed:3,e:2,s:1};
+const RBVD={w:'w',hd:'hd',h:'h',qd:'qd',q:'q',ed:'8d',e:'8',s:'16'};
+const RBLV=['','基礎','進階','挑戰'];
+const RBSEC=[[1,15,'一小節．基礎'],[16,30,'一小節．進階'],[31,45,'一小節．挑戰'],[46,60,'兩小節．基礎'],[61,95,'兩小節．進階'],[96,150,'兩小節．挑戰']];
+let rbPick=new Set(store.get('rbPick',[]));
+function rbDraw(q,is68,box){
+  const VF=Vex.Flow; box.innerHTML='';
+  const w1=is68?320:360,w2=is68?280:330, W=w1+(q.b.length>1?w2:0)+10;
+  const r=new VF.Renderer(box,VF.Renderer.Backends.SVG); r.resize(W,110); const ctx=r.getContext();
+  let x=5; const all=[];
+  q.b.forEach((bar,i)=>{
+    const st=new VF.Stave(x,5,i?w2:w1);
+    if(!i) st.addClef('treble').addTimeSignature(is68?'6/8':'4/4');
+    if(i===q.b.length-1) st.setEndBarType(VF.Barline.type.END);
+    st.setContext(ctx).draw(); x+=i?w2:w1;
+    const toks=bar.split(' ');
+    const ns=toks.map(t=>{const n=new VF.StaveNote({keys:['a/4'],duration:RBVD[t],stem_direction:1}); if(t==='qd'||t==='ed'||t==='hd') VF.Dot.buildAndAttach([n],{all:true}); return n;});
+    const v=new VF.Voice({num_beats:is68?6:4,beat_value:is68?8:4}); v.addTickables(ns);
+    const beams=VF.Beam.generateBeams(ns,{groups:[is68?new VF.Fraction(3,8):new VF.Fraction(1,4)],stem_direction:1});
+    new VF.Formatter().joinVoices([v]).format([v],st.getNoteEndX()-st.getNoteStartX()-12);
+    v.draw(ctx,st); beams.forEach(b=>b.setContext(ctx).draw());
+    toks.forEach((t,k)=>all.push({len:RBLEN[t],id:ns[k].getAttribute('id')}));
+  });
+  return all;
+}
+function rbNotes(q){ const out=[]; q.b.forEach(bar=>bar.split(' ').forEach(t=>out.push({len:RBLEN[t],id:null}))); return out; }
+let rbTimers=[];
+function rbStop(){ rbTimers.forEach(clearTimeout); rbTimers=[]; try{PN.stop();}catch(e){} document.querySelectorAll('#rbview .hl').forEach(x=>x.classList.remove('hl')); document.querySelectorAll('#rbview .rbdots i').forEach(d=>d.className=''); }
+function rbPlay(notes,is68,el,follow){
+  try{audio.pause();}catch(e){}
+  rbStop(); PN.resume();
+  const ac=PN.ac, u=is68?60/100/2:60/65/4, step=is68?2:4, bar=is68?12:16;
+  const dots=el.querySelectorAll('.rbdots i');
+  const t0=ac.currentTime+0.25, total=notes.reduce((a,n)=>a+n.len,0);
+  const at=(sec,fn)=>rbTimers.push(setTimeout(fn,Math.max(0,(sec-ac.currentTime)*1000)));
+  for(let p=0;p<bar+total;p+=step){
+    const t=t0+p*u, k=(p%bar)/step, pre=p<bar;
+    if(pre||follow) PN.click(t,k===0);
+    if(follow) at(t,()=>{dots.forEach(d=>d.className=''); if(dots[k]) dots[k].className=pre?'pre':'on';});
+  }
+  let pos=bar;
+  notes.forEach(n=>{
+    const t=t0+pos*u; PN.note(69,t,n.len*u*0.95);
+    if(follow&&n.id){ const g=document.getElementById('vf-'+n.id); at(t,()=>{el.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl')); if(g) g.classList.add('hl');}); }
+    pos+=n.len;
+  });
+  at(t0+pos*u+0.4,()=>{el.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl')); dots.forEach(d=>d.className='');});
+}
+function rbCard(q,host){
+  const is68=RBM==='68', meter=is68?'6/8':'4/4', key=meter+'-'+q.n, T=ROLE==='teacher';
+  const el=document.createElement('div'); el.className='rbq'; el.id='rb'+RBM+'-'+q.n;
+  el.innerHTML='<div class="rbh"><span class="no"></span><span class="lv"></span>'+(T?'<label><input type="checkbox">選用</label>':'')+'</div>'+(T?'<div class="rbtag"></div>':'')+'<div class="rbbtns"></div><div class="rbsc" hidden></div><div class="rbdots" hidden></div>';
+  el.querySelector('.no').textContent=meter+' 第 '+q.n+' 題'; el.querySelector('.lv').textContent=RBLV[q.L];
+  if(T){ el.querySelector('.rbtag').textContent=q.t||'基本節奏';
+    const cb=el.querySelector('input'); cb.checked=rbPick.has(key); el.classList.toggle('picked',cb.checked);
+    cb.onchange=()=>{cb.checked?rbPick.add(key):rbPick.delete(key); el.classList.toggle('picked',cb.checked); store.set('rbPick',[...rbPick]); rbCount();}; }
+  const btns=el.querySelector('.rbbtns'), sc=el.querySelector('.rbsc'), dt=el.querySelector('.rbdots');
+  dt.innerHTML='拍點 '+Array.from({length:is68?6:4},(_,i)=>'<i>'+(i+1)+'</i>').join('');
+  let notes=null;
+  const reveal=()=>rbVex().then(()=>{ if(!notes){ sc.hidden=false; dt.hidden=false; notes=rbDraw(q,is68,sc); } }).catch(()=>{ sc.hidden=false; sc.textContent='樂譜載入失敗，請確認網路後重新整理。'; });
+  const mk=(txt,fn)=>{const b=document.createElement('button'); b.type='button'; b.className='kbtn'; b.textContent=txt; b.onclick=fn; btns.appendChild(b); return b;};
+  mk('▶ 播放題目',()=>rbPlay(notes||rbNotes(q),is68,el,false));
+  if(T){ reveal(); mk('▶ 跟著音符聽',()=>reveal().then(()=>rbPlay(notes,is68,el,true))); }
+  else { const a=mk('看答案',()=>{ a.remove(); reveal().then(()=>mk('▶ 跟著音符聽',()=>rbPlay(notes,is68,el,true))); }); }
+  host.appendChild(el);
+}
+function rbCount(){ const c=document.getElementById('rbcnt'); if(c) c.textContent='已選 '+rbPick.size+' 題'; }
+async function rbSetOpen(open,st){
+  HIDDEN=HIDDEN.filter(k=>k!==RB_KEY); if(open) HIDDEN.push(RB_KEY); store.set('hiddenCache',HIDDEN); rbChip();
+  if(!SHEET_URL){st.textContent='還沒有接上試算表，設定只存在這台裝置。';return;}
+  if(PREVIEW){st.textContent='預覽版：設定只存在這台裝置，不會送出。';return;}
+  st.textContent='儲存中…';
+  try{
+    await fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({type:'config',pw:tpw(),hidden:HIDDEN})});
+    setTimeout(async()=>{ try{ const r=await fetch(SHEET_URL+'?action=config'); const c=await r.json();
+      st.textContent=((c.hidden||[]).includes(RB_KEY)===open)?(open?'已開放，學生重新打開網頁就看得到。':'已上鎖，學生重新打開網頁就看不到。'):'儲存可能沒有成功，請再按一次。';
+    }catch(e){st.textContent='已送出，但現在無法確認結果。';} },1800);
+  }catch(e){st.textContent='沒有網路，請稍後再按一次。';}
+}
+function rbPage(){
+  if(!rbCanSee()){ show(18); return; }
+  try{audio.pause();}catch(e){} rbStop();
+  setArea('lib'); store.set('tab','rb');
+  document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-selected',b.id==='tabRB'));
+  const T=ROLE==='teacher';
+  const v=document.getElementById('view'); v.innerHTML='';
+  const head=document.createElement('div'); head.className='chhead'; head.id='rbview';
+  head.innerHTML='<span class="chno">♩</span><h2 class="chtitle">節奏聽寫題庫</h2>'; v.appendChild(head);
+  if(T){
+    const lk=document.createElement('div'); lk.className='rblock';
+    const b=document.createElement('b'); b.textContent=rbOpen()?'目前：已開放，學生看得到這個題庫。':'目前：上鎖中，學生看不到這個題庫。';
+    const btn=document.createElement('button'); btn.type='button'; btn.className='submit'; btn.textContent=rbOpen()?'上鎖':'開放給學生';
+    const st=document.createElement('div'); st.className='note'; st.style.width='100%';
+    btn.onclick=async()=>{ await rbSetOpen(!rbOpen(),st); b.textContent=rbOpen()?'目前：已開放，學生看得到這個題庫。':'目前：上鎖中，學生看不到這個題庫。'; btn.textContent=rbOpen()?'上鎖':'開放給學生'; };
+    lk.appendChild(b); lk.appendChild(btn); lk.appendChild(st); v.appendChild(lk);
+  }
+  const p=document.createElement('p'); p.className='note';
+  p.textContent=T?'4/4 與 6/8 各 150 題，第 1–45 題一小節、第 46–150 題兩小節。全部在 A4 上播放，4/4 ♩=65，6/8 ♪=100（數 6 小拍），先打一小節預備拍。勾選「選用」再按「複製題號」可以整理成清單。'
+                 :'先在紙上畫好高音譜號和小節，按「播放題目」聽寫，寫完再按「看答案」對答案。每題先打一小節預備拍；6/8 數 6 小拍。';
+  v.appendChild(p);
+  const top=document.createElement('div'); top.className='rbtop';
+  ['44','68'].forEach(m=>{const b=document.createElement('button'); b.type='button'; b.className='atab'; b.textContent=m==='44'?'4/4':'6/8'; b.setAttribute('aria-selected',RBM===m); b.onclick=()=>{RBM=m; rbPage();}; top.appendChild(b);});
+  const jp=document.createElement('input'); jp.type='number'; jp.min=1; jp.max=150; jp.placeholder='跳到題號'; jp.setAttribute('aria-label','跳到題號');
+  jp.onchange=()=>{const e=document.getElementById('rb'+RBM+'-'+jp.value); if(e) e.scrollIntoView({behavior:'smooth',block:'center'});}; top.appendChild(jp);
+  if(T){
+    const c=document.createElement('span'); c.id='rbcnt'; c.className='note'; c.style.margin='0'; top.appendChild(c);
+    const cp=document.createElement('button'); cp.type='button'; cp.className='atab'; cp.textContent='複製題號'; top.appendChild(cp);
+    const cl=document.createElement('button'); cl.type='button'; cl.className='atab'; cl.textContent='清除勾選'; top.appendChild(cl);
+    const msg=document.createElement('span'); msg.className='note'; msg.style.margin='0'; top.appendChild(msg);
+    cp.onclick=async()=>{ const f=k=>[...rbPick].filter(x=>x.startsWith(k)).map(x=>+x.split('-')[1]).sort((a,b)=>a-b);
+      const t=['4/4','6/8'].map(k=>{const a=f(k); return a.length?k+'：'+a.join('、'):'';}).filter(Boolean).join('\n');
+      try{ await navigator.clipboard.writeText(t||'（未選題）'); msg.textContent='已複製'; }catch(e){ msg.textContent=t; } };
+    cl.onclick=()=>{ rbPick.clear(); store.set('rbPick',[]); rbPage(); };
+  }
+  v.appendChild(top); rbCount();
+  RBSEC.forEach(([a,b,name])=>{
+    const h=document.createElement('h3'); h.textContent=name+'（第 '+a+'–'+b+' 題）'; v.appendChild(h);
+    const g=document.createElement('div'); g.className='rbgrid'+(a>45?' two':''); v.appendChild(g);
+    RB[RBM].filter(q=>q.n>=a&&q.n<=b).forEach(q=>rbCard(q,g));
+  });
+  window.scrollTo({top:0});
+}
+</script>
+<script>
 if(PREVIEW){const pb=document.createElement('div'); pb.className='pvbar'; pb.textContent='預覽版：可以試做，但不會送出成績到試算表'; document.body.insertBefore(pb,document.body.firstChild);}
 loadConfig();
 
-chips();
+chips(); rbChip();
 const hashCh=(location.hash.match(/ch(\d+)/)||[])[1];
-const want=parseInt(hashCh||store.get('tab',18));
+const want=hashCh?parseInt(hashCh):store.get('tab',18);
 store.set('tab',want); if(hashCh) store.set('area','lib');
 (async()=>{
   let pw=null; try{pw=localStorage.getItem('tpw')}catch(e){}
