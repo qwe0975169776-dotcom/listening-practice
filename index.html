@@ -589,7 +589,7 @@ nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var
   <div class="grp"><b>樂理</b><div class="chips" id="g2" role="tablist" aria-label="樂理示範章節"></div></div>
   </div>
 </div></nav>
-<main><div class="wrap" id="view"></div><div class="wrap ver">版本 18</div></main>
+<main><div class="wrap" id="view"></div><div class="wrap ver">版本 19</div></main>
 <div class="player"><div class="wrap">
   <div class="now"><div class="t1" id="nowT">還沒播放</div><div class="t2" id="nowS">選一題開始</div><div class="track"><i id="nowBar"></i></div></div>
   <button class="pbtn" id="refA" type="button">參考音 A</button>
@@ -835,6 +835,7 @@ function enter(role){
   ROLE=role; document.documentElement.dataset.role=role;
   rbChip();
   if(store.get('area','week')==='lib'){ if(store.get('tab')==='rb'&&rbCanSee()) rbPage(); else show(parseInt(store.get('tab',18))||18); } else weekHome();
+  if(role==='student') syncDone(true);
 }
 function renderNames(){
   const box=document.getElementById('nameList'); box.innerHTML='';
@@ -913,6 +914,7 @@ function weekHome(){
 }
 function weekPage(wn){
   try{audio.pause();}catch(e){}
+  setTimeout(()=>syncDone(false),0);
   setArea('week');
   const w=WEEKS.weeks.find(x=>x.week===wn);
   const v=document.getElementById('view'); v.innerHTML='';
@@ -1863,6 +1865,39 @@ flush(); pendUI();
 
 // ===================== config (hidden sets) and teacher back office =====================
 let HIDDEN = store.get('hiddenCache',[]);
+// ---- 換裝置也記得做過哪些題組：從試算表讀這個名字的成績，重算綠色標記和「做了幾次」 ----
+let LASTSYNC=0;
+function applyDone(d){
+  const T=x=>{const t=Date.parse(x); return isNaN(t)?0:t;}, wk=x=>{const m=/第\s*(\d+)\s*週/.exec(String(x)); return m?+m[1]:0;}, sid=x=>String(x).split('.')[0].trim();
+  const R={}, E={};
+  (d.results||[]).forEach(x=>{const k=wk(x[1])+'|'+sid(x[2]); (R[k]=R[k]||[]).push({t:T(x[0]),mode:String(x[3]),score:+x[4]||0,total:+x[5]||0});});
+  (d.resets||[]).forEach(x=>{const k=wk(x[1])+'|'+sid(x[2]); (E[k]=E[k]||[]).push(T(x[0]));});
+  const next={};
+  Object.keys(R).forEach(k=>{
+    const wn=+k.split('|')[0], id=k.split('|')[1], w=WEEKS.weeks.find(x=>x.week===wn), s=w&&w.sets.find(x=>x.id===id); if(!s) return;
+    const rows=R[k].sort((a,b)=>a.t-b.t), rs=(E[k]||[]).sort((a,b)=>a-b), lastReset=rs.length?rs[rs.length-1]:-Infinity;
+    const after=rows.filter(x=>x.t>lastReset), last=rows[rows.length-1];
+    let n, done, sc, tot;
+    if(s.type==='dp'){ const cuts=[-Infinity].concat(rs).concat([Infinity]); n=0; for(let i=0;i<cuts.length-1;i++) if(rows.some(x=>x.t>cuts[i]&&x.t<=cuts[i+1])) n++;
+      const nItems=(s.items||[]).length||s.n||0; done=after.length>0&&after.reduce((a,x)=>a+x.total,0)>=nItems; sc=after.reduce((a,x)=>a+x.score,0); tot=nItems; }
+    else { n=rows.length; const lf=after[after.length-1]; done=!!lf; if(done&&s.gate) done=lf.score>=Math.ceil(lf.total*s.gate-1e-9); sc=last.score; tot=last.total; }
+    next[wn+s.id]={score:sc,total:tot,at:last.t||Date.now(),n:Math.max(n,1)}; if(!done) next[wn+s.id].redo=1;
+  });
+  return next;
+}
+async function syncDone(force){
+  if(ROLE!=='student'||!SHEET_URL||PREVIEW) return;
+  if(!force&&Date.now()-LASTSYNC<20000) return; LASTSYNC=Date.now();
+  const name=store.get('sname',''); if(!name) return;
+  try{ await flush(); }catch(e){}
+  if(store.get('pending',[]).length) return;  // 還有沒交出去的紀錄：先不要用試算表蓋掉這台裝置的標記
+  let d; try{ const r=await fetch(SHEET_URL+'?action=done&name='+encodeURIComponent(name)); d=await r.json(); }catch(e){ return; }
+  if(!d||!d.ok||store.get('sname','')!==name) return;
+  const next=applyDone(d), prev=JSON.stringify(scores());
+  if(JSON.stringify(next)===prev) return;
+  store.set('wscores',next);
+  if(store.get('area','week')==='week'&&!RUN_ACTIVE()&&!document.querySelector('.dpitem')){ const h=document.querySelector('.chno'); if(h) weekPage(parseInt(h.textContent)); else if(document.querySelector('.wk-list')) weekHome(); }
+}
 async function loadConfig(){
   if(!SHEET_URL) return;
   try{
@@ -2599,7 +2634,7 @@ function rbPage(){
 </script>
 <script>
 if(PREVIEW){const pb=document.createElement('div'); pb.className='pvbar'; pb.textContent='預覽版：可以試做，但不會送出成績到試算表'; document.body.insertBefore(pb,document.body.firstChild);}
-loadConfig();
+loadConfig(); setTimeout(()=>syncDone(true),1500);
 
 chips(); rbChip();
 const hashCh=(location.hash.match(/ch(\d+)/)||[])[1];

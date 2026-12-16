@@ -65,5 +65,24 @@ function handleGet(e) {
     }
     return json_(out);
   }
+  if (p.action === 'done') {
+    // 學生換裝置也看得到哪些題組做過：只回傳這個名字的成績列（時間、週次、題組、模式、答對、題數）和「重設」紀錄
+    var name = String(p.name || '').trim();
+    if (!name) return json_({ ok: false, error: 'name' });
+    var ss2 = SpreadsheetApp.getActiveSpreadsheet(), res = { ok: true, results: [], resets: [] };
+    var rs = ss2.getSheetByName('成績');
+    if (rs && rs.getLastRow() > 1) {
+      rs.getRange(2, 1, rs.getLastRow() - 1, 7).getValues().forEach(function (x) {
+        if (String(x[1]).trim() === name) res.results.push([x[0], x[2], x[3], x[4], x[5], x[6]]);
+      });
+    }
+    var ev = ss2.getSheetByName('操作紀錄');
+    if (ev && ev.getLastRow() > 1) {
+      ev.getRange(2, 1, ev.getLastRow() - 1, 5).getValues().forEach(function (x) {
+        if (String(x[1]).trim() === name && String(x[4]) === '重設') res.resets.push([x[0], x[2], x[3]]);
+      });
+    }
+    return json_(res);
+  }
   return ContentService.createTextOutput('課後練習成績接收器正常運作中');
 }
