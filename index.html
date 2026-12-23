@@ -2010,24 +2010,26 @@ function adminPage(wn,tab){
     w.sets.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.id+'. '+s.title;sel.appendChild(o);});
     box.appendChild(sel);
     const pnav=document.createElement('div'); pnav.className='pnav';
-    pnav.innerHTML='<button type="button" class="kbtn pprev">← 上一題</button><span class="ppos"></span><button type="button" class="kbtn pnext">下一題 →</button><label class="pall"><input type="checkbox"> 全部列出</label>';
+    pnav.innerHTML='<button type="button" class="kbtn pprev">← 上一題</button><span class="ppos"></span><button type="button" class="kbtn pnext">下一題 →</button><button type="button" class="kbtn pset sprev">上一組題</button><button type="button" class="kbtn pset snext">下一組題</button><label class="pall"><input type="checkbox"> 全部列出</label>';
     box.appendChild(pnav);
     const out=document.createElement('div'); out.className='plist'; box.appendChild(out);
-    const pnav2=document.createElement('div'); pnav2.className='pnav'; pnav2.innerHTML='<button type="button" class="kbtn pprev">← 上一題</button><span class="ppos"></span><button type="button" class="kbtn pnext">下一題 →</button>'; box.appendChild(pnav2);
+    const pnav2=document.createElement('div'); pnav2.className='pnav'; pnav2.innerHTML='<button type="button" class="kbtn pprev">← 上一題</button><span class="ppos"></span><button type="button" class="kbtn pnext">下一題 →</button><button type="button" class="kbtn pset sprev">上一組題</button><button type="button" class="kbtn pset snext">下一組題</button>'; box.appendChild(pnav2);
     let cards=[], noteEl=null, pidx=0, showAll=false;
     const render=()=>{ out.innerHTML=''; out.className='plist'+(showAll?'':' one'); if(noteEl) out.appendChild(noteEl);
       if(showAll) cards.forEach(c=>out.appendChild(c)); else if(cards[pidx]) out.appendChild(cards[pidx]);
       const si=sel.selectedIndex, first=si===0&&pidx===0, last=si===w.sets.length-1&&pidx>=cards.length-1;
-      [pnav,pnav2].forEach(n=>{ n.querySelector('.ppos').textContent=showAll?('共 '+cards.length+' 題'):(sel.value+'　第 '+(pidx+1)+' / '+cards.length+' 題');
+      [pnav,pnav2].forEach(n=>{ n.querySelector('.ppos').textContent=showAll?(sel.value+'　共 '+cards.length+' 題'):(sel.value+'　第 '+(pidx+1)+' / '+cards.length+' 題');
+        n.querySelector('.sprev').disabled=si===0; n.querySelector('.snext').disabled=si===w.sets.length-1;
         n.querySelector('.pprev').disabled=showAll||first; n.querySelector('.pnext').disabled=showAll||last;
-        n.querySelector('.pnext').textContent=(!showAll&&pidx>=cards.length-1&&!last)?'下一組 →':'下一題 →';
-        n.querySelector('.pprev').textContent=(!showAll&&pidx===0&&!first)?'← 上一組':'← 上一題'; });
-      pnav2.hidden=showAll; };
+        
+        });
+      pnav2.hidden=false; };
+    const goSet=d=>{ const j=sel.selectedIndex+d; if(j<0||j>=w.sets.length) return; try{audio.pause();}catch(e){} if(typeof PN!=='undefined') PN.stop(); sel.selectedIndex=j; draw(); pidx=0; render(); try{pnav.scrollIntoView({block:'start'});}catch(e){} };
     const go=d=>{ try{audio.pause();}catch(e){} if(typeof PN!=='undefined') PN.stop();
       if(d>0){ if(pidx<cards.length-1) pidx++; else if(sel.selectedIndex<w.sets.length-1){ sel.selectedIndex++; draw(); pidx=0; } }
       else { if(pidx>0) pidx--; else if(sel.selectedIndex>0){ sel.selectedIndex--; draw(); pidx=cards.length-1; } }
       render(); try{pnav.scrollIntoView({block:'start'});}catch(e){} };
-    [pnav,pnav2].forEach(n=>{ n.querySelector('.pprev').onclick=()=>go(-1); n.querySelector('.pnext').onclick=()=>go(1); });
+    [pnav,pnav2].forEach(n=>{ n.querySelector('.pprev').onclick=()=>go(-1); n.querySelector('.pnext').onclick=()=>go(1); n.querySelector('.sprev').onclick=()=>goSet(-1); n.querySelector('.snext').onclick=()=>goSet(1); });
     pnav.querySelector('.pall input').onchange=e=>{ showAll=e.target.checked; render(); };
     document.addEventListener('keydown',function pk(e){ if(!pnav.isConnected){document.removeEventListener('keydown',pk);return;} if(showAll||/INPUT|SELECT|TEXTAREA/.test((e.target.tagName||''))) return; if(e.key==='ArrowRight'){go(1);} else if(e.key==='ArrowLeft'){go(-1);} });
     const draw=()=>{
@@ -2522,6 +2524,9 @@ function scaleStage(q,s,stage,run,done){
 .w9step{font-weight:700;text-align:center;margin:4px 0}
 .wcard[data-t="pn"]::after,.wcard[data-t="inv"]::after{background-image:url(img/icon-keys.webp)}
 .w9in[hidden]{display:none}.stage .opts{width:100%}
+.pnav{display:grid;grid-template-columns:1fr minmax(7.5em,auto) 1fr}.pnav .ppos{grid-column:2;grid-row:1}.pnav .pprev{grid-column:1;grid-row:1}.pnav .pnext{grid-column:3;grid-row:1}
+.pnav .pset{white-space:nowrap;padding-inline:4px;border-color:var(--navy);grid-row:2}.pnav .sprev{grid-column:1}.pnav .snext{grid-column:3}.pnav .pall{grid-column:2;grid-row:2;justify-self:center}
+.abox{grid-template-columns:minmax(0,1fr)}.asel{min-width:0;max-width:100%}
 </style>
 <script>
 // ===================== 第 9 週：在鋼琴上彈（麥克風辨音）＋七度六度倒過來＋兩小節節奏 =====================
