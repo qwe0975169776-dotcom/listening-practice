@@ -2281,7 +2281,7 @@ const W7=(()=>{
 })();
 // make every picture the back office may need exist up front
 W7.bug=function(wn,s,n,extra){ const w=document.createElement('div'); w.className='bugrow'; const b=document.createElement('button'); b.type='button'; b.className='bugbtn'; b.textContent='⚠ 這題怪怪的？按這裡回報給老師';
-  b.onclick=()=>{ if(b.dataset.d) return; b.dataset.d=1; b.disabled=true; b.textContent='已回報，老師會看到。可以先做下一題。'; try{ evt(wn,s,'回報題目有問題',{q:n,note:(extra||'')+' | '+navigator.userAgent.slice(0,80)}); }catch(e){} }; w.appendChild(b); return w; };
+  b.onclick=()=>{ if(b.dataset.d) return; b.dataset.d=1; b.disabled=true; b.textContent='已回報，老師會看到。可以先做下一題。'; try{ evt(wn,s,'回報題目有問題',{q:n,note:(extra||'')+' | '+navigator.userAgent.slice(0,80)+((typeof MIC!=='undefined'&&MIC.stream)?' | mic '+JSON.stringify(MIC.dbg):'')}); }catch(e){} }; w.appendChild(b); return w; };
 W7.red=function(p,s){ if(!s.subRed) return; p.appendChild(document.createElement('br')); const r=document.createElement('span'); r.className='hlred'; r.textContent=s.subRed; p.appendChild(r); };
 W7.pairs('A3','C6').forEach(p=>W7.libInt(p[0],p[1]));
 ['s','f'].forEach(t=>{for(let n=1;n<=5;n++){W7.libKey(t,n); for(let h=0;h<n;h++) W7.libKey(t,n,h);}});
@@ -2530,30 +2530,44 @@ function scaleStage(q,s,stage,run,done){
 </style>
 <script>
 // ===================== 第 9 週：在鋼琴上彈（麥克風辨音）＋七度六度倒過來＋兩小節節奏 =====================
-const MIC={stream:null,ok:false,an:null,buf:null,loop:0,cb:null,lvl:null,floor:0,last:null,cand:null,run:0,armed:true,
+const MIC={stream:null,ok:false,an:null,buf:null,loop:0,cb:null,lvl:null,floor:0,last:null,cand:null,run:0,armed:true,want:null,peek:null,ring:[],nf:0.002,dbg:{},
   arm(){ this.floor=0; this.last=null; this.cand=null; this.run=0; this.armed=true; },
   async start(){ if(this.stream) return true; PN.resume(); const ac=PN.ac; try{ if(navigator.audioSession) navigator.audioSession.type='play-and-record'; }catch(e){}
     let st; try{ st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}); }
     catch(e){ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(_){} return false; }
     if(this.stream){ st.getTracks().forEach(t=>t.stop()); return true; }
     this.stream=st; this.ok=true; this.an=ac.createAnalyser(); this.an.fftSize=4096; this.buf=new Float32Array(4096); this.src=ac.createMediaStreamSource(st); this.src.connect(this.an);
-    this.arm(); clearInterval(this.loop); this.loop=setInterval(()=>this.tick(),40); return true; },
+    this.ring=[]; this.nf=0.002; this.arm(); clearInterval(this.loop); this.loop=setInterval(()=>this.tick(),40); return true; },
   stop(){ clearInterval(this.loop); if(this.stream){ this.stream.getTracks().forEach(t=>t.stop()); try{this.src.disconnect();}catch(e){} } this.stream=null; this.cb=null; try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} },
   // 音高偵測（YIN），範圍約 190–1200 Hz
-  pitch(b,sr){ const W=b.length>>1,min=Math.floor(sr/1200),max=Math.min(Math.ceil(sr/190),W-1),d=new Float32Array(max+2); let sum=0; d[0]=1;
+  pitch(b,sr){ const W=b.length>>1,min=Math.floor(sr/1400),max=Math.min(Math.ceil(sr/190),W-1),d=new Float32Array(max+2); let sum=0; d[0]=1;
     for(let t=1;t<=max+1;t++){ let s=0; for(let j=0;j<W;j++){ const x=b[j]-b[j+t]; s+=x*x; } sum+=s; d[t]=sum?s*t/sum:1; }
     for(let t=min;t<=max;t++) if(d[t]<0.15){ while(t<max&&d[t+1]<d[t]) t++; const a=d[t-1],c=d[t],e=d[t+1],k=a+e-2*c; return sr/(t+(k?(a-e)/(2*k):0)); }
     return 0; },
+  // 已知題目要彈的音：直接檢查有沒有聽到它（比從零猜準，小聲也行）
+  dn(b,t){ const W=b.length>>1; let s=0,e=0; for(let j=0;j<W;j++){ const x=b[j]-b[j+t]; s+=x*x; e+=b[j]*b[j]+b[j+t]*b[j+t]; } return e?2*s/e:2; },
+  mind(b,t0,k){ k=k==null?1:k; let best=2; for(let t=Math.floor(t0)-k;t<=Math.ceil(t0)+k;t++) best=Math.min(best,this.dn(b,t)); return best; },
+  tmatch(b,sr,w){ const f=m=>sr/(440*Math.pow(2,(m-69)/12)); const d0=this.mind(b,f(w)); if(d0>=0.2) return false;
+    if(this.mind(b,f(w+1),0)<=d0*1.3||this.mind(b,f(w-1),0)<=d0*1.3) return false;
+    if(f(w+12)>30&&this.mind(b,f(w+12))<0.12) return false; if(f(w+19)>12&&this.mind(b,f(w+19))<=d0*1.3) return false; return true; },
   tick(){ if(!document.querySelector('.w9in')&&!this.keep){ this.stop(); return; }
     this.an.getFloatTimeDomainData(this.buf); let r=0; for(const x of this.buf) r+=x*x; r=Math.sqrt(r/this.buf.length);
-    if(this.lvl) this.lvl.style.width=Math.min(100,r*600)+'%';
-    if(r<0.008){ this.arm(); return; }
-    if(this.floor&&r>this.floor*1.8&&r>0.02){ this.armed=true; this.cand=null; this.run=0; this.floor=r; }
+    this.ring.push(r); if(this.ring.length>50) this.ring.shift();
+    this.nf=Math.max(0.0005,Math.min(0.01,Math.min.apply(null,this.ring)));
+    const thr=Math.max(0.0015,Math.min(0.012,this.nf*3));
+    this.dbg={r:+r.toFixed(4),nf:+this.nf.toFixed(4),thr:+thr.toFixed(4),pk:Math.max.apply(null,this.ring)};
+    if(this.lvl) this.lvl.style.width=Math.min(100,r/thr*25)+'%';
+    if(r<thr){ this.arm(); if(this.peek) this.peek(null,r,thr); return; }
+    if(this.floor&&r>this.floor*1.8&&r>thr*2.5){ this.armed=true; this.cand=null; this.run=0; this.floor=r; }
     this.floor=this.floor?Math.min(this.floor,r):r;
-    const f=this.pitch(this.buf,PN.ac.sampleRate); if(!f){ this.run=0; return; }
-    const m=Math.round(69+12*Math.log2(f/440)); if(m===this.cand) this.run++; else { this.cand=m; this.run=1; }
+    const sr=PN.ac.sampleRate, f=this.pitch(this.buf,sr); let m=f?Math.round(69+12*Math.log2(f/440)):null;
+    const w=this.want?this.want():null;
+    if(w!=null&&m!==w&&this.tmatch(this.buf,sr,w)) m=w;
+    if(m==null){ this.run=0; return; }
+    if(this.peek) this.peek(m,r,thr);
+    if(m===this.cand) this.run++; else { this.cand=m; this.run=1; }
     const oct=this.last!==null&&Math.abs(m-this.last)%12===0;
-    if((this.armed&&this.run>=3)||(!this.armed&&m!==this.last&&!oct&&this.run>=6)){ this.armed=false; this.last=m; this.floor=r; if(this.cb) this.cb(m); } }
+    if((this.armed&&this.run>=2)||(!this.armed&&m!==this.last&&!oct&&this.run>=5)){ this.armed=false; this.last=m; this.floor=r; this.dbg.m=m; if(this.cb) this.cb(m); } }
 };
 const W9=(()=>{
   const rnd=a=>a[Math.floor(Math.random()*a.length)], mid=p=>ENG.parse(p).midi, nm=p=>ENG.name(p);
@@ -2563,12 +2577,16 @@ const W9=(()=>{
   function input(stage,o){ // o.cb(m,inp)、o.labels
     const w=document.createElement('div'); w.className='w9in'; stage.appendChild(w); let md=store.get('w9mode','mic');
     const fire=(m,inp)=>{ if(!w.isConnected||RUN.locked) return; o.cb(m,inp); };
-    function ui(){ w.innerHTML=''; MIC.cb=null; MIC.lvl=null;
+    let nbad=0, helpT=0; const helpBtn=()=>{ if(md!=='mic'||!w.isConnected||w.querySelector('.helpb')) return; const row=w.querySelector('.rowx'); if(!row) return; const b=document.createElement('button'); b.type='button'; b.className='pbtn main helpb'; b.textContent='麥克風聽不到？這題改用畫面鍵盤'; b.onclick=()=>{ md='screen'; MIC.stop(); try{ evt(RUN.wn,RUN.s,'麥克風改用畫面鍵盤',{q:RUN.i+1,note:JSON.stringify(MIC.dbg)}); }catch(e){} ui(); }; row.insertBefore(b,row.firstChild); };
+    const arm=()=>{ clearTimeout(helpT); helpT=setTimeout(helpBtn,12000); };
+    function ui(){ w.innerHTML=''; MIC.cb=null; MIC.lvl=null; MIC.peek=null; MIC.want=o.want||null; arm();
       const row=document.createElement('div'); row.className='rowx';
       const mk=(t,c,f)=>{ const b=document.createElement('button'); b.type='button'; b.className='pbtn '+c; b.textContent=t; b.onclick=f; row.appendChild(b); return b; };
       if(md==='mic'){
         if(MIC.stream){ w.insertAdjacentHTML('beforeend','<div class="hd9">聽到的音<b>–</b></div><div class="lv"><i></i></div>'); const hb=w.querySelector('.hd9 b'); MIC.lvl=w.querySelector('.lv i');
-          MIC.cb=m=>{ if(m<55||m>86) return; hb.textContent=nm(spell(m,o.like&&o.like())); fire(m,'鋼琴'); };
+          const tip=document.createElement('div'); tip.className='hd9 tip9'; w.appendChild(tip); let quiet=0;
+          MIC.peek=(m,r,thr)=>{ if(m!=null){ hb.textContent=nm(spell(m,o.like&&o.like())); quiet=0; tip.textContent=''; } else { quiet++; if(quiet>150) tip.textContent='聲音很小：把 iPad 靠近鋼琴，或把琴的音量調大一點。'; } };
+          MIC.cb=m=>{ if(m<55||m>88) return; hb.textContent=nm(spell(m,o.like&&o.like())); arm(); fire(m,'鋼琴'); };
           mk('停止收音','',()=>{ MIC.stop(); MIC.ok=false; ui(); }); }
         else { const h=document.createElement('div'); h.className='hd9'; h.textContent='iPad 放在譜架上，在鋼琴上一次彈一個鍵。'; w.appendChild(h);
           const b=mk('開始收音','main',async()=>{ b.disabled=true; const ok=await MIC.start(); if(!w.isConnected) return; if(ok) ui(); else { b.disabled=false; h.textContent='麥克風沒有開啟。請允許使用麥克風再按一次，或改用畫面上的鍵盤。'; h.style.color='#C0272D'; } });
@@ -2577,7 +2595,7 @@ const W9=(()=>{
       } else { const k=pianoKb(57,84,m=>fire(m,'畫面鍵盤')); const d=document.createElement('div'); d.className='w9kb'+(o.labels?'':' nolab'); d.appendChild(k.el); w.appendChild(d);
         mk('改用真的鋼琴（麥克風）','',()=>{ md='mic'; store.set('w9mode',md); ui(); }); }
       w.appendChild(row); }
-    ui(); return {el:w,remove(){ MIC.cb=null; MIC.lvl=null; w.remove(); }};
+    ui(); return {el:w,bad(){ if(++nbad>=2) helpBtn(); }, remove(){ clearTimeout(helpT); MIC.cb=null; MIC.lvl=null; MIC.peek=null; MIC.want=null; w.remove(); }};
   }
   const staff=(ns,W)=>ENG.noteStaff(ns,W);
   const RED='#C0272D', GRN='#2E7D4F';
@@ -2590,8 +2608,8 @@ const W9=(()=>{
       if(bad!=null&&bad>=57&&bad<=84) ns.push({p:spell(bad,t[pos]),x:x0+(o.hide?pos:n)*gap,c:RED}); pic.innerHTML=staff(ns,W); };
     const say=(x,ok)=>{ msg.textContent=x; msg.className='w9msg '+(ok?'ok':'no'); };
     draw();
-    const inp=input(stage,{labels:o.labels,like:()=>t[Math.min(pos,n-1)],cb:(m,via)=>{ if(dead||pos>=n) return; inpU=via; const w=mid(t[pos]); if(first==null) first=m===w?t[pos]:spell(m,t[pos]);
-      if(m!==w){ tries.push((pos+1)+':'+spell(m,t[pos])); bad=m; draw(); say((m-w)%12===0?'音名對了，位置'+(m>w?'太高':'太低')+'，差八度。再找一次。':'不對，紅色是你彈的音。'+(o.dir?'往'+(m>w?'左':'右')+'邊再找。':'再找一次。'),false); return; }
+    const inp=input(stage,{labels:o.labels,like:()=>t[Math.min(pos,n-1)],want:()=>(dead||pos>=n)?null:mid(t[pos]),cb:(m,via)=>{ if(dead||pos>=n) return; inpU=via; const w=mid(t[pos]); if(first==null) first=m===w?t[pos]:spell(m,t[pos]);
+      if(m!==w){ inp.bad(); tries.push((pos+1)+':'+spell(m,t[pos])); bad=m; draw(); say((m-w)%12===0?'音名對了，位置'+(m>w?'太高':'太低')+'，差八度。再找一次。':'不對，紅色是你彈的音。'+(o.dir?'往'+(m>w?'左':'右')+'邊再找。':'再找一次。'),false); return; }
       bad=null; pos++; draw(); if(pos<n){ say('對，下一個音。',true); return; }
       dead=true; say('彈對了。',true); fin({first,tries,inp:inpU,input:inp}); }});
     return {inp,skip(){ dead=true; inp.remove(); }};
