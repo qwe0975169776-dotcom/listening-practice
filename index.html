@@ -589,7 +589,7 @@ nav{border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb,var
   <div class="grp"><b>樂理</b><div class="chips" id="g2" role="tablist" aria-label="樂理示範章節"></div></div>
   </div>
 </div></nav>
-<main><div class="wrap" id="view"></div><div class="wrap ver">版本 21</div></main>
+<main><div class="wrap" id="view"></div><div class="wrap ver">版本 22</div></main>
 <div class="player"><div class="wrap">
   <div class="now"><div class="t1" id="nowT">還沒播放</div><div class="t2" id="nowS">選一題開始</div><div class="track"><i id="nowBar"></i></div></div>
   <button class="pbtn" id="refA" type="button">參考音 A</button>
@@ -952,7 +952,7 @@ function weekPage(wn){
       v.insertBefore(pg,list);
     }
   }
-  v.appendChild(list); window.scrollTo({top:0});
+  v.appendChild(list); if(typeof ADV!=='undefined') ADV.card(wn,v); window.scrollTo({top:0});
 }
 
 function dtl(summary,open){const d=document.createElement('details');d.className='guide';if(open)d.open=true;const sm=document.createElement('summary');sm.textContent=summary;d.appendChild(sm);return d;}
@@ -1674,7 +1674,7 @@ function dpBoardSvg(st,editable){
 }
 const DPGAP=22;
 function dpBoardMulti(st,bars){
-  const g=dpGeom(st.ts), N=g.N, GL=WEEKS.glyph[st.ts], XE=DPX0+bars*N*g.sw+(bars-1)*DPGAP, W=XE+12;
+  const g=dpGeom(st.ts), N=g.N, GL=st.noTs?WEEKS.glyph[st.ts].slice(0,1):WEEKS.glyph[st.ts], XE=DPX0+bars*N*g.sw+(bars-1)*DPGAP, W=XE+12;
   let o='<svg viewBox="0 14 '+W+' 96" xmlns="http://www.w3.org/2000/svg">';
   o+='<g stroke="currentColor" stroke-width="1">'; [36,46,56,66,76].forEach(y=>o+='<line x1="0" y1="'+y+'" x2="'+(XE+4)+'" y2="'+y+'"/>');
   for(let b=1;b<bars;b++){ const bx=DPX0+b*N*g.sw+(b-1)*DPGAP+DPGAP/2; o+='<line x1="'+bx+'" y1="36" x2="'+bx+'" y2="76"/>'; }
@@ -2124,6 +2124,7 @@ function adminPage(wn,tab){
             const grid=document.createElement('div'); grid.className='rgrid'; panel.appendChild(grid);
             const cb=bar.querySelector('input'); cb.checked=nWrong>0; grid.classList.toggle('onlywrong',cb.checked); cb.onchange=()=>grid.classList.toggle('onlywrong',cb.checked);
             rows.forEach(y=>{
+              if(sid==='進階挑戰'){ grid.appendChild(ADV.record(y)); return; }
               const idx=y[10]; let item=null, qd=null;
               if(y[11]){try{qd=JSON.parse(y[11]);}catch(e){}}
               if(x&&idx!==''&&idx!=null&&x.items[parseInt(idx)]) item=x.items[parseInt(idx)];
@@ -2986,6 +2987,247 @@ function rbPage(){
   });
   window.scrollTo({top:0});
 }
+</script>
+<script>
+// ===================== 進階挑戰：自己設定的節奏聽寫（當週聽寫都做完才解鎖，不算在該做的份量裡） =====================
+const ADV=(()=>{
+  const SET={id:'進階挑戰',title:'節奏聽寫'}, MAXP=5;
+  // 一格＝十六分音符。span＝佔幾格
+  const P={
+    '4/4':{q:['四分音符',[4]],ee:['兩個八分',[2,2]],dqe:['附點四分＋八分',[6,2]],edq:['八分＋附點四分',[2,6]],sync:['八分＋四分＋八分',[2,4,2]],
+      ssss:['四個十六分',[1,1,1,1]],ess:['八分＋兩個十六分',[2,1,1]],sse:['兩個十六分＋八分',[1,1,2]],ses:['十六＋八分＋十六',[1,2,1]],des:['附點八分＋十六分',[3,1]],sde:['十六分＋附點八分',[1,3]]},
+    '6/8':{dq:['附點四分',[6]],qe:['四分＋八分',[4,2]],eq:['八分＋四分',[2,4]],eee:['三個八分',[2,2,2]],
+      eess:['八分＋八分＋兩個十六分',[2,2,1,1]],ssee:['兩個十六分＋兩個八分',[1,1,2,2]],esse:['八分＋兩個十六分＋八分',[2,1,1,2]],s6:['六個十六分',[1,1,1,1,1,1]],dse:['附點八分＋十六分＋八分',[3,1,2]]}};
+  const PRESET={basic:{name:'基礎',ts:'4/4',bars:2,bpm:60,pats:['q','ee','dqe']},
+    adv:{name:'進階',ts:'4/4',bars:2,bpm:65,pats:['q','ee','dqe','edq','sync','ssss','ess','sse','des','sde']},
+    custom:{name:'自訂',ts:'4/4',bars:2,bpm:60,pats:['q','ee','dqe','sync']}};
+  const who=()=>store.get('sname','');
+  const state=()=>store.get('adv_'+who(),{streak:0,open:false,no:0,level:'basic',custom:PRESET.custom});
+  const save=s=>store.set('adv_'+who(),s);
+  const sum=a=>a.reduce((x,y)=>x+y,0);
+  let timers=[], cur=null;   // cur＝目前這一題
+  function stopSound(){ timers.forEach(clearTimeout); timers=[]; try{PN.stop();}catch(e){} }
+
+  function dictDone(wn){
+    const w=WEEKS.weeks.find(x=>x.week===wn), sc=scores();
+    const need=w.sets.filter(s=>(s.type==='dp'||s.type==='dict')&&!HIDDEN.includes(wn+s.id));
+    return {need:need.length, left:need.filter(s=>{const r=sc[wn+s.id]; return !r||r.redo;}).map(s=>s.id)};
+  }
+  function card(wn,v){
+    if(wn<10) return;
+    const d=dictDone(wn); if(!d.need) return;
+    const locked=ROLE==='student'&&d.left.length>0;
+    const b=document.createElement('button'); b.type='button'; b.className='wcard'; b.style.marginTop='18px';
+    b.innerHTML='<span class="id">★</span><span class="tx"><b></b><small></small></span>';
+    b.querySelector('b').textContent='進階挑戰：自己設定節奏聽寫';
+    b.querySelector('small').textContent=locked?'🔒 這週的聽寫（'+d.left.join('、')+'）都做完就會打開':'想多挑戰再做，不算在這週該做的份量裡';
+    if(locked){ b.disabled=true; b.style.opacity='.55'; b.style.cursor='default'; }
+    else b.onclick=()=>page(wn);
+    v.appendChild(b);
+  }
+
+  // 一小節一小節隨機組合；基礎／進階的每小節至少有一個不是「單一個四分音符」的節奏型
+  function generate(cfg,prev){
+    const lib=P[cfg.ts], beat=cfg.ts==='6/8'?6:4, N=cfg.ts==='6/8'?12:16;
+    const pats=cfg.pats.filter(k=>lib[k]);
+    let out, key, tries=0;
+    do{
+      out=[];
+      for(let bar=0;bar<cfg.bars;bar++){
+        let part, t=0;
+        do{
+          part=[]; let pos=0;
+          while(pos<N){
+            const fit=pats.filter(k=>{const len=sum(lib[k][1]); return pos+len<=N && (len<=beat || pos%(beat*2)===0);});
+            if(!fit.length) break;
+            let k=fit[Math.floor(Math.random()*fit.length)];
+            if(k==='q'&&Math.random()<0.4) k=fit[Math.floor(Math.random()*fit.length)];
+            let s=pos; lib[k][1].forEach(l=>{ part.push([bar*N+s,l]); s+=l; }); pos=s;
+          }
+        }while(t++<40 && (sum(part.map(x=>x[1]))<N || (pats.some(k=>k!=='q') && part.every(x=>x[1]===4))));
+        out=out.concat(part);
+      }
+      key=JSON.stringify(out);
+    }while(key===prev && tries++<20);
+    return out;
+  }
+  // 只有兩拍型（例如只勾附點四分＋八分）時一定能填滿；只勾得出半小節的組合不存在
+  const fills=cfg=>cfg.pats.filter(k=>P[cfg.ts][k]).length>0;
+
+  // 答案的五線譜：一小節一行，手機上才看得清楚
+  function staff(ts,sl,bars){
+    const N=ts==='6/8'?12:16, box=document.createElement('div');
+    for(let b=0;b<bars;b++){
+      const n=1, row=document.createElement('div');
+      row.innerHTML=dpBoardSvg({ts,bars:n,noTs:b>0,notes:sl.map(a=>({s:a[0]-b*N,l:a[1]})).filter(x=>x.s>=0&&x.s<n*N)},false);
+      row.querySelectorAll('ellipse').forEach(e=>{ e.dataset.i=+e.dataset.i+sl.filter(a=>a[0]<b*N).length; });
+      box.appendChild(row);
+    }
+    return box;
+  }
+  // 預備拍一小節＋節奏。回傳開始時間；follow 給畫面上的拍點和音符
+  function sound(cfg,sl,follow){
+    try{audio.pause();}catch(e){} stopSound(); PN.resume();
+    const go=()=>{
+      const is68=cfg.ts==='6/8', slot=60/cfg.bpm/4, step=is68?2:4, barLen=is68?12:16, ac=PN.ac, t0=ac.currentTime+0.25;
+      const total=barLen*cfg.bars;
+      const at=(t,fn)=>timers.push(setTimeout(fn,Math.max(0,(t-ac.currentTime)*1000)));
+      for(let p=0;p<barLen+total;p+=step){
+        const t=t0+p*slot, k=(p%barLen)/step, pre=p<barLen;
+        if(pre||METRO||follow) PN.click(t,k===0);
+        if(follow) at(t,()=>follow.beat(k,pre));
+      }
+      sl.forEach((a,i)=>{ const t=t0+(barLen+a[0])*slot; PN.note(69,t,a[1]*slot*0.92); if(follow) at(t,()=>follow.note(i)); });
+      if(follow) at(t0+(barLen+total)*slot+0.3,()=>follow.end());
+    };
+    let n=0; const wait=()=>{ if(PN.bufs[69]||n++>30) go(); else timers.push(setTimeout(wait,100)); }; wait();
+  }
+
+  function leave(wn){   // 聽過但沒檢查就離開或換題
+    if(cur&&cur.plays&&!cur.first){
+      const st=state(); if(cur.level==='basic'){ st.streak=0; save(st); }
+      evt(wn,SET,'沒作答就換題',{q:cur.no,note:cur.label+'，聽了 '+cur.plays+' 次'});
+    }
+    cur=null; stopSound();
+  }
+
+  function page(wn,keep){
+    try{audio.pause();}catch(e){} stopSound(); PN.init(); setArea('week');
+    const st=state(); if(!st.open&&ROLE==='student') st.level='basic';
+    const v=document.getElementById('view'); v.innerHTML='';
+    const bk=document.createElement('button'); bk.type='button'; bk.className='back'; bk.textContent='← 回到這週的練習'; bk.onclick=()=>{leave(wn); weekPage(wn);}; v.appendChild(bk);
+    const h=document.createElement('div'); h.className='chhead'; h.innerHTML='<h2 class="chtitle">進階挑戰：節奏聽寫</h2>'; v.appendChild(h);
+    const rm=document.createElement('div'); rm.className='dremind'; rm.innerHTML='<div class="dr1">✏️ 先在紙上寫題號！</div><div>先寫題號、畫好小節，邊聽邊寫。寫好再放進網頁的格子，按「檢查」。</div>'; v.appendChild(rm);
+
+    const open=st.open||ROLE==='teacher';
+    const lv=document.createElement('div'); lv.className='dprow'; v.appendChild(lv);
+    Object.keys(PRESET).forEach(k=>{ const b=document.createElement('button'); b.type='button'; b.className='dpchip'+(st.level===k?' on':'');
+      const lock=k!=='basic'&&!open; b.textContent=(lock?'🔒 ':'')+PRESET[k].name; b.disabled=lock; if(lock) b.style.opacity='.5';
+      b.style.padding='0 18px'; b.onclick=()=>{ leave(wn); const s=state(); s.level=k; save(s); page(wn); }; lv.appendChild(b); });
+    const info=document.createElement('p'); info.className='note'; v.appendChild(info);
+    const showInfo=()=>{ const s=state(); if(s.open) lv.querySelectorAll('button').forEach(b=>{ b.disabled=false; b.style.opacity=''; b.textContent=b.textContent.replace('🔒 ',''); }); info.textContent=(open||s.open)?'「基礎」和「進階」是固定的設定；「自訂」可以自己選。':'基礎連續答對 5 題，就會打開「進階」和「自訂」。目前連續答對 '+s.streak+' 題。'; };
+    showInfo();
+
+    const cfg=Object.assign({},st.level==='custom'?(st.custom||PRESET.custom):PRESET[st.level]); cfg.pats=cfg.pats.slice();
+    if(st.level==='custom') settings(v,wn,cfg);
+    else { const d=document.createElement('p'); d.className='note'; d.textContent=cfg.ts+' 拍，'+cfg.bars+' 小節，♩＝'+cfg.bpm+'。節奏型：'+cfg.pats.map(k=>P[cfg.ts][k][0]).join('、')+'。'; v.appendChild(d); }
+    v.appendChild(metroBtn());
+    const host=document.createElement('div'); v.appendChild(host);
+    const next=()=>{
+      leave(wn);
+      if(!fills(cfg)){ host.innerHTML='<p class="dpmsg ng">至少要勾一種節奏型。</p>'; return; }
+      const s=state(); s.no=(s.no||0)+1; save(s);
+      question(wn,host,cfg,s.level,s.no,next,showInfo);
+    };
+    const sb=document.createElement('button'); sb.type='button'; sb.className='submit'; sb.textContent='出一題'; sb.onclick=()=>{ sb.hidden=true; next(); }; host.appendChild(sb);
+    if(!keep) window.scrollTo({top:0});
+  }
+
+  function settings(v,wn,cfg){
+    const box=document.createElement('div'); box.className='dpitem'; v.appendChild(box);
+    const apply=()=>{ leave(wn); const s=state(); s.custom=cfg; save(s); const y=window.scrollY; page(wn,true); window.scrollTo(0,y); };
+    const row=(label,list,val,set)=>{ const r=document.createElement('div'); r.className='dpchips'; r.innerHTML='<span></span>'; r.firstChild.textContent=label;
+      list.forEach(([x,t])=>{ const b=document.createElement('button'); b.type='button'; b.className='dpchip'+(x===val?' on':''); b.textContent=t; b.style.padding='0 12px'; b.onclick=()=>{ set(x); apply(); }; r.appendChild(b); }); box.appendChild(r); };
+    row('拍號',[['4/4','4/4'],['6/8','6/8']],cfg.ts,x=>{ if(x!==cfg.ts){ cfg.ts=x; cfg.pats=x==='6/8'?['qe','eq','eee','dq']:PRESET.custom.pats.slice(); cfg.bpm=x==='6/8'?50:60; } });
+    row('小節',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],cfg.bars,x=>{cfg.bars=x;});
+    row('速度 ♩＝',[[40,'40'],[50,'50'],[55,'55'],[60,'60'],[65,'65'],[70,'70'],[80,'80'],[90,'90'],[100,'100']],cfg.bpm,x=>{cfg.bpm=x;});
+    const r=document.createElement('div'); r.className='dpchips'; r.innerHTML='<span>節奏型（可以勾很多個）</span>'; box.appendChild(r);
+    Object.keys(P[cfg.ts]).forEach(k=>{ const b=document.createElement('button'); b.type='button'; const on=cfg.pats.includes(k); b.className='dpchip'+(on?' on':''); b.textContent=P[cfg.ts][k][0]; b.style.padding='0 12px';
+      b.onclick=()=>{ cfg.pats=on?cfg.pats.filter(x=>x!==k):cfg.pats.concat(k); apply(); }; r.appendChild(b); });
+  }
+
+  function question(wn,host,cfg,level,no,next,showInfo){
+    const is68=cfg.ts==='6/8', N=is68?12:16, bsz=is68?6:4, NT=N*cfg.bars;
+    const prev=host.dataset.prev||''; const sl=generate(cfg,prev); host.dataset.prev=JSON.stringify(sl);
+    const label=PRESET[level].name+'　'+cfg.ts+'　'+cfg.bars+' 小節　♩＝'+cfg.bpm;
+    const q=cur={no,level,label,plays:0,first:false,t0:Date.now(),tries:0};
+    const stt={ts:cfg.ts,notes:[],bad:null,bsz,bars:cfg.bars}, hist=[]; let tool=null, gid=0;
+    host.innerHTML='';
+    const c=document.createElement('div'); c.className='dpitem'; host.appendChild(c);
+    c.innerHTML='<h3><span class="dno">進階-'+no+'</span>　'+label+'</h3>';
+    const mkb=(par,t,cls,fn)=>{ const b=document.createElement('button'); b.type='button'; b.className=cls; b.textContent=t; b.onclick=fn; par.appendChild(b); return b; };
+    const r1=document.createElement('div'); r1.className='dprow'; c.appendChild(r1);
+    const pb=mkb(r1,'▶ 播放題目（剩 '+MAXP+' 次）','pbtn main',()=>{ if(!q.first){ if(q.plays>=MAXP) return; q.plays++; const left=MAXP-q.plays; pb.textContent='▶ 播放題目（剩 '+left+' 次）'; pb.disabled=!left; } sound(cfg,sl); });
+    mkb(r1,'■ 停止','pbtn',stopSound);
+    const cards=document.createElement('div'); cards.className='dpcards'; c.appendChild(cards);
+    const has=l=>cfg.pats.some(k=>P[cfg.ts][k]&&P[cfg.ts][k][1].includes(l));
+    const list=DPLBL[cfg.ts].slice(); if(has(3)) list.splice(3,0,['附點八分音符',is68?'1 個半小拍':'四分之三拍',3]);
+    const addCard=(html,aria,val)=>{ const b=document.createElement('button'); b.type='button'; b.className='dpcard'; b.innerHTML=html; b.setAttribute('aria-label',aria); b.onclick=()=>{ tool=val; [].forEach.call(cards.children,x=>x.classList.remove('on')); b.classList.add('on'); }; cards.appendChild(b); };
+    list.forEach(x=>addCard(dpIcon(x[2])+'<small>'+x[1]+'</small>',x[0],[x[2]]));
+    if(!is68&&cfg.pats.includes('sync')) addCard('<span style="display:flex;justify-content:center">'+dpIcon(2)+dpIcon(4)+dpIcon(2)+'</span><small>切分音　2 拍</small>','八分、四分、八分',[2,4,2]);
+    const bd=document.createElement('div'); bd.className='dpboard'; c.appendChild(bd);
+    const msg=document.createElement('div'); msg.className='dpmsg'; c.appendChild(msg);
+    const r2=document.createElement('div'); r2.className='dprow'; c.appendChild(r2);
+    const ans=document.createElement('div'); ans.className='dpans'; ans.hidden=true; c.appendChild(ans);
+    const draw=()=>{ bd.innerHTML=dpBoardSvg(stt,true); }; const snap=()=>hist.push(JSON.stringify(stt.notes));
+    const say=(t,cls)=>{ msg.textContent=t; msg.className='dpmsg'+(cls?' '+cls:''); };
+    const drop=i=>{ const g=stt.notes[i].g; snap(); stt.notes=g?stt.notes.filter(n=>n.g!==g):stt.notes.filter((n,k)=>k!==i); draw(); };
+    bd.addEventListener('click',e=>{ const t=e.target; stt.bad=null; say('');
+      if(t.dataset&&t.dataset.i!==undefined){ drop(+t.dataset.i); return; }
+      if(!t.dataset||t.dataset.s===undefined) return; const s=+t.dataset.s;
+      const hit=stt.notes.findIndex(n=>s>=n.s&&s<n.s+n.l); if(hit>=0){ drop(hit); return; }
+      if(!tool){ say('先在上面選一種音符。','ng'); return; }
+      const len=sum(tool);
+      if((s%N)+len>N||stt.notes.some(n=>s<n.s+n.l&&n.s<s+len)){ say('這裡放不下（超出小節，或和別的音符重疊）。','ng'); return; }
+      snap(); const g=tool.length>1?++gid:0; let p=s; tool.forEach(l=>{ stt.notes.push({s:p,l,g}); p+=l; }); stt.notes.sort((a,b)=>a.s-b.s); draw(); });
+    mkb(r2,'復原','pbtn',()=>{ if(hist.length){ stt.notes=JSON.parse(hist.pop()); stt.bad=null; say(''); draw(); } });
+    mkb(r2,'清空','pbtn',()=>{ if(stt.notes.length) evt(wn,SET,'清空',{q:no,note:label}); snap(); stt.notes=[]; stt.bad=null; say(''); draw(); });
+    mkb(r2,'聽聽我放的','pbtn',()=>sound(cfg,stt.notes.map(n=>[n.s,n.l])));
+
+    let shown=false;
+    const showAns=()=>{
+      if(shown) return; shown=true; ans.hidden=false;
+      const box=document.createElement('div'); box.className='fol';
+      const sf=staff(cfg.ts,sl,cfg.bars); sf.className='dpboard'; box.appendChild(sf);
+      const beats=document.createElement('div'); beats.className='fbeats'; beats.innerHTML='<span class="fbl">'+(is68?'小拍':'拍子')+'</span>'; box.appendChild(beats);
+      const dots=[]; for(let k=1;k<=(is68?6:4);k++){ const d=document.createElement('span'); d.className='fb'+((k===1||(is68&&k===4))?' big':''); d.textContent=k; beats.appendChild(d); dots.push(d); }
+      const paint=i=>sf.querySelectorAll('ellipse[data-i]').forEach(e=>{ e.style.fill=+e.dataset.i===i?'#E8590C':''; });
+      const off=()=>{ dots.forEach(d=>d.classList.remove('on')); paint(-1); };
+      mkb(box,'▶ 跟著音符聽','fgo',()=>{ off(); sound(cfg,sl,{beat:k=>{ dots.forEach(d=>d.classList.remove('on')); if(dots[k]) dots[k].classList.add('on'); },note:paint,end:off}); });
+      ans.appendChild(box);
+      const nb=mkb(ans,'下一題 →','submit',next);
+    };
+    const first=(ok,viewed)=>{
+      if(q.first) return; q.first=true; pb.disabled=false; pb.textContent='▶ 再聽一次';
+      const s=state();
+      if(level==='basic'){ s.streak=ok?s.streak+1:0; }
+      const justOpened=!s.open&&s.streak>=5; if(justOpened) s.open=true; save(s); showInfo();
+      if(justOpened){ const m=document.createElement('p'); m.className='dpmsg ok'; m.textContent='連續答對 5 題！「進階」和「自訂」打開了。'; const b=document.createElement('button'); b.type='button'; b.className='pbtn'; b.textContent='去看看'; b.onclick=()=>{cur=null; page(wn);}; m.appendChild(b); c.appendChild(m); }
+      if(ROLE==='student'){
+        const secs=Math.round((Date.now()-q.t0)/1000);
+        report({type:'result',id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:who(),week:wn,set:SET.id+'. '+SET.title,mode:'進階挑戰（'+label+'）',score:ok?1:0,total:1,seconds:secs,wrong:ok?'':String(no),
+          details:[{n:no,idx:no,val:JSON.stringify({s:stt.notes.map(n=>[n.s,n.l]),l:q.plays,v:viewed?1:0}),ok,ans:JSON.stringify(sl),qd:JSON.stringify({ts:cfg.ts,bars:cfg.bars,bpm:cfg.bpm,level:PRESET[level].name,sl}),t:secs,p:q.plays}],time:new Date().toLocaleString('zh-TW')},null);
+      }
+    };
+    mkb(r2,'檢查','pbtn main',()=>{
+      const filled=sum(stt.notes.map(n=>n.l));
+      if(!q.plays){ say('先按「播放題目」聽聽看。','ng'); return; }
+      if(filled<NT){ say('還沒放滿，還缺 '+(NT-filled)+' 格（最小的格子是十六分音符）。','ng'); return; }
+      const kk=(arr,a)=>arr.filter(n=>n[0]>=a&&n[0]<a+bsz).map(n=>n[0]+':'+n[1]).join(',');
+      const mine=stt.notes.map(n=>[n.s,n.l]), bad=[]; for(let r=0;r<NT/bsz;r++) if(kk(mine,r*bsz)!==kk(sl,r*bsz)) bad.push(r);
+      const again=q.first; first(!bad.length,false);
+      const per=N/bsz, bl=r=>(cfg.bars>1?'第 '+(Math.floor(r/per)+1)+' 小節':'')+(is68?'第 '+(r%per?'4～6':'1～3')+' 個小拍':'第 '+(r%per+1)+' 拍');
+      if(again) evt(wn,SET,'再檢查一次',{q:no,note:(bad.length?'錯：'+bad.map(bl).join('、'):'這次對了')});
+      if(!bad.length){ say('答對了！','ok'); showAns(); }
+      else{ stt.bad=bad; draw(); say(bad.map(bl).join('、')+'不一樣，再想想看。','ng'); }
+    });
+    mkb(r2,'看答案','pbtn',()=>{ if(!q.first&&!q.plays){ say('先聽過再看答案。','ng'); return; } first(false,true); showAns(); });
+    mkb(r2,'換一題','pbtn',next);
+    draw();
+  }
+
+  // 老師後台：一筆進階挑戰的作答
+  function record(y){
+    let pv=null, qd=null; try{pv=JSON.parse(String(y[6])); qd=JSON.parse(String(y[11]));}catch(e){}
+    const c=document.createElement('div'); c.className='pitem rq '+(y[7]==='○'?'ok':'no');
+    const t=document.createElement('b'); t.className=(y[7]==='○'?'ok':'no'); t.textContent='進階-'+y[5]+'　第一次檢查：'+(y[7]==='○'?'對':(pv&&pv.v?'直接看答案':'錯')); c.appendChild(t);
+    if(!pv||!qd) return c;
+    const i=document.createElement('div'); i.className='rans'; i.textContent=qd.level+'　'+qd.ts+'　'+qd.bars+' 小節　♩＝'+qd.bpm+'　聽了 '+pv.l+' 次　用時 '+y[12]+' 秒'; c.appendChild(i);
+    [['學生第一次放的：',pv.s],['正確答案：',qd.sl]].forEach(([title,sl])=>{ const d=document.createElement('div'); d.className='dtans'; d.innerHTML='<div class="sub">'+title+'</div>'; d.appendChild(staff(qd.ts,sl,qd.bars)); c.appendChild(d); });
+    return c;
+  }
+  return {card,record,generate,PRESET,P,stopSound};
+})();
 </script>
 <script>
 if(PREVIEW){const pb=document.createElement('div'); pb.className='pvbar'; pb.textContent='預覽版：可以試做，但不會送出成績到試算表'; document.body.insertBefore(pb,document.body.firstChild);}
